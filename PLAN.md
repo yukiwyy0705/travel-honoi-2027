@@ -11,7 +11,7 @@
 | **前端框架** | **React 19 + TypeScript + Vite 6** | 相較於 Next.js SSR，純前端 SPA 架構在使用 `LocalStorage` 即時讀寫與跨日拖曳互動時，完全不會發生 SSR Hydration Mismatch 問題；本地開發伺服器啟動極快、穩定且零後端依賴。 |
 | **樣式與圖示** | **Tailwind CSS v4 + `lucide-react`** | 現代極簡卡片風格，支援 Desktop 左側行程＋右側固定地圖雙欄配置與 Mobile 分頁切換 RWD，並內建 `@media print` 列印專用樣式。 |
 | **拖曳排序引擎** | **`@dnd-kit/core` + `@dnd-kit/sortable` + `@dnd-kit/utilities`** | 原生支援同日清單排序與跨天數容器拖曳，並兼顧滑鼠、觸控裝置（Touch）及鍵盤無障礙操作。 |
-| **互動地圖與搜尋** | **`leaflet` (`^1.9.4`) + OpenStreetMap 圖磚 + Nominatim API** | 免 API Key 即可呈現流暢互動地圖、數字順序圖釘與路線連線；同時於 `.env.example` 預留 `VITE_GOOGLE_MAPS_API_KEY` 供日後擴充。 |
+| **互動地圖與搜尋** | **`leaflet` (`^1.9.4`) + Google Maps 圖磚 + OSRM 道路路徑 + Nominatim API** | 支援 Google 標準地圖／衛星混合圖磚（繁體中文 `hl=zh-TW`）、全天多色路線總覽與單日實際道路路線繪製，並於 `.env.example` 預留 `VITE_GOOGLE_MAPS_API_KEY`。 |
 | **預設種子資料** | **2027 越南河內 & 下龍灣 6 日 Chill 之旅** | 預載 3 人（2 女 1 男）河內老城美食、西湖、下龍灣郵輪與朔山泳池 Villa 完整行程、真實經緯度座標與 Google Maps 連結作為初始範例（支援一鍵清空重設或匯入自訂 JSON）。 |
 
 ---
@@ -115,10 +115,10 @@ export interface TripPlan {
 - **地點自動完成搜尋 (`src/utils/geocoding.ts`)**：
   - 於「新增／編輯景點」表單提供即時地點搜尋欄，透過防抖（Debounce）呼叫 **OpenStreetMap Nominatim Geocoding API**，並結合精選河內／下龍灣地標快速匹配清單（確保離線或網路受限時依然可用）。
   - 選取搜尋結果後自動填入名稱、詳細地址、`coordinates.lat`、`coordinates.lng` 與 Google Maps 連結，亦可直接手動編輯經緯度數值。
-- **互動式地圖 (`src/components/map/ItineraryMap.tsx`)**：
-  - 使用 `leaflet` 原生實例搭配 `useRef` 與 `ResizeObserver`（避開 React 19 與 StrictMode 重複初始化問題）。
-  - 採用 **OpenStreetMap 標準圖磚**（免 API Key），並於 `.env.example` 預留 `VITE_GOOGLE_MAPS_API_KEY`。
-  - 當點擊某一天（日期分頁按鈕或單日卡片標題）時，地圖會自動渲染該日所有含座標景點的**順序編號圖釘（1, 2, 3...）**，並依行程順序繪製**路線連線（Polyline）**及自動縮放視野 (`fitBounds`)；點擊卡片上的定位按鈕亦可直接平移並開啟對應圖釘彈窗。
+- **互動式地圖 (`src/components/map/ItineraryMap.tsx` + `src/utils/routing.ts`)**：
+  - 使用 `leaflet` 原生實例搭配 `useRef` 與 `ResizeObserver`，載入 **Google Maps 圖磚（標準地圖／衛星混合，`hl=zh-TW`）**，並於 `.env.example` 預留 `VITE_GOOGLE_MAPS_API_KEY`。
+  - **全部天數總覽與單日路線切換**：支援「全部天數」以不同代表色同時顯示各天行程路線與圖例，或點擊特定天數（`D1`–`D6`）聚焦當日路線與可點擊站點順序列。
+  - **實際道路幾何與 Google Maps 多站導航**：陸路交通段透過 OSRM 自動繪製貼合道路的路線（海空段保留虛線），並提供一鍵開啟 Google Maps 官方多站路線導航 (`google.com/maps/dir/...`)。
   - **RWD 版面配置**：桌面版（`lg` 以上）於右側固定顯示地圖看板（Sticky Split Pane）；手機版提供「📅 行程列表 / 🗺️ 互動地圖 / 💰 預算統計」分頁切換。
 
 ### 3.3 多幣別即時換算引擎 (`currencyUtils`)

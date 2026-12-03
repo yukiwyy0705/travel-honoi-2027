@@ -34,6 +34,7 @@ export default function App() {
   } = useItinerary();
 
   const [isPrintMode, setIsPrintMode] = useState(false);
+  const [isAllDaysMapMode, setIsAllDaysMapMode] = useState(true);
   const [mobileTab, setMobileTab] = useState<MobileTab>('itinerary');
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
 
@@ -93,6 +94,12 @@ export default function App() {
     }
   };
 
+  const handleFocusDay = (dayId: string) => {
+    setSelectedDayId(dayId);
+    setIsAllDaysMapMode(false);
+    setFocusedItemId(null);
+  };
+
   const activeModalDayNumber =
     trip.days.find((d) => d.id === activityModalState.dayId)?.dayNumber || 1;
 
@@ -113,10 +120,12 @@ export default function App() {
         onImportJson={handleImportJson}
         onResetSample={() => {
           resetToSampleTrip();
+          setIsAllDaysMapMode(true);
           showToast('已還原 2027 河內 6 日範例行程');
         }}
         onResetBlank={() => {
           resetToBlankTrip();
+          setIsAllDaysMapMode(false);
           showToast('已建立全新空白行程');
         }}
         onEnterPrintMode={() => setIsPrintMode(true)}
@@ -169,16 +178,13 @@ export default function App() {
         <div className={mobileTab === 'budget' ? 'block' : 'hidden lg:block'}>
           <BudgetDashboard
             trip={trip}
-            selectedDayId={selectedDayId}
-            onSelectDay={(id) => {
-              setSelectedDayId(id);
-              setFocusedItemId(null);
-            }}
+            selectedDayId={isAllDaysMapMode ? '' : selectedDayId}
+            onSelectDay={handleFocusDay}
             onOpenBudgetSettings={() => setIsBudgetModalOpen(true)}
           />
         </div>
 
-        {/* 雙欄主要工作區：左側行程拖曳時間軸 + 右側互動式地圖 */}
+        {/* 雙欄主要工作區：左側行程拖曳時間軸 + 右側 Google Maps 路線地圖 */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
           {/* 左側：多天數行程列表 */}
           <div
@@ -188,13 +194,13 @@ export default function App() {
           >
             <ItineraryBoard
               trip={trip}
-              selectedDayId={selectedDayId}
+              selectedDayId={isAllDaysMapMode ? '' : selectedDayId}
               focusedItemId={focusedItemId}
-              onSelectDay={(id) => {
-                setSelectedDayId(id);
-                setFocusedItemId(null);
+              onSelectDay={handleFocusDay}
+              onAddDay={() => {
+                addDay();
+                setIsAllDaysMapMode(false);
               }}
-              onAddDay={addDay}
               onDeleteDay={deleteDay}
               onUpdateDay={updateDay}
               onAddItemClick={handleOpenAddModal}
@@ -202,6 +208,7 @@ export default function App() {
               onDeleteItem={deleteItem}
               onMoveItem={moveItem}
               onFocusItemOnMap={(itemId) => {
+                setIsAllDaysMapMode(false);
                 setFocusedItemId(itemId);
                 if (window.innerWidth < 1024) {
                   setMobileTab('map');
@@ -210,7 +217,7 @@ export default function App() {
             />
           </div>
 
-          {/* 右側：互動式 Leaflet 地圖（桌面版固定懸浮） */}
+          {/* 右側：Google Maps 路線地圖（桌面版固定懸浮） */}
           <aside
             className={`lg:sticky lg:top-24 lg:col-span-5 lg:h-[calc(100vh-7.5rem)] ${
               mobileTab === 'map' ? 'block h-[72vh]' : 'hidden lg:block'
@@ -219,9 +226,15 @@ export default function App() {
             <ItineraryMap
               days={trip.days}
               selectedDayId={selectedDayId}
+              isAllDaysMode={isAllDaysMapMode}
               focusedItemId={focusedItemId}
+              onToggleAllDays={(val) => {
+                setIsAllDaysMapMode(val);
+                if (val) setFocusedItemId(null);
+              }}
               onSelectDay={(id) => {
                 setSelectedDayId(id);
+                setIsAllDaysMapMode(false);
                 setFocusedItemId(null);
               }}
               onSelectItem={(itemId) => setFocusedItemId(itemId)}
