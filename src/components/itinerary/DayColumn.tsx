@@ -141,23 +141,31 @@ export function DayColumn({
               </p>
             </div>
           ) : (
-            day.items.map((item, idx) => (
-              <ActivityCard
-                key={item.id}
-                item={item}
-                index={idx}
-                isLast={idx === day.items.length - 1}
-                displayCurrency={displayCurrency}
-                exchangeRatesToUSD={exchangeRatesToUSD}
-                isFocused={focusedItemId === item.id}
-                onEdit={() => onEditItem(item)}
-                onDelete={() => onDeleteItem(item.id)}
-                onFocusOnMap={() => {
-                  onSelectDay();
-                  onFocusItemOnMap(item.id);
-                }}
-              />
-            ))
+            day.items.map((item, idx) => {
+              const nextStop =
+                day.items[idx + 1] ||
+                (idx === day.items.length - 1
+                  ? day.items.find((candidate) => candidate.category === 'stay' && candidate.id !== item.id)
+                  : undefined);
+              return (
+                <ActivityCard
+                  key={item.id}
+                  item={item}
+                  nextItem={nextStop}
+                  index={idx}
+                  isLast={idx === day.items.length - 1}
+                  displayCurrency={displayCurrency}
+                  exchangeRatesToUSD={exchangeRatesToUSD}
+                  isFocused={focusedItemId === item.id}
+                  onEdit={() => onEditItem(item)}
+                  onDelete={() => onDeleteItem(item.id)}
+                  onFocusOnMap={() => {
+                    onSelectDay();
+                    onFocusItemOnMap(item.id);
+                  }}
+                />
+              );
+            })
           )}
         </SortableContext>
       </div>

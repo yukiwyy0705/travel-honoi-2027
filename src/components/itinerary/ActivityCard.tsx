@@ -19,10 +19,12 @@ import {
 import { CATEGORIES, TRANSPORT_MODES } from '../../constants/currencies';
 import type { CurrencyCode, ItineraryItem, TransportMode } from '../../types/itinerary';
 import { convertCurrency, formatCurrency } from '../../utils/currency';
+import { buildPointToPointDirectionsUrl } from '../../utils/routing';
 import { formatDuration, isOvernightSpan } from '../../utils/timeline';
 
 interface ActivityCardProps {
   item: ItineraryItem;
+  nextItem?: ItineraryItem;
   index: number;
   isLast: boolean;
   displayCurrency: CurrencyCode;
@@ -53,6 +55,7 @@ function TransportIcon({ mode }: { mode: TransportMode }) {
 
 export function ActivityCard({
   item,
+  nextItem,
   index,
   isLast,
   displayCurrency,
@@ -232,7 +235,7 @@ export function ActivityCard({
         </div>
       </div>
 
-      {/* 往下一站的交通連線（含該程預計交通費與叫車費） */}
+      {/* 往下一站的交通連線（點擊直接開啟 Google Maps 點對點路線） */}
       {item.transportMode !== 'none' && (!isLast || (item.transportCost || 0) > 0) && (() => {
         const tCost = item.transportCost || 0;
         const tCurrency = item.transportCostCurrency || item.costCurrency;
@@ -240,32 +243,61 @@ export function ActivityCard({
           tCost > 0
             ? convertCurrency(tCost, tCurrency, displayCurrency, exchangeRatesToUSD)
             : 0;
+        const p2pUrl = buildPointToPointDirectionsUrl(item, nextItem);
+        const pillContent = (
+          <>
+            <TransportIcon mode={item.transportMode} />
+            <span>
+              {isLast ? '回程 ' : ''}
+              {TRANSPORT_MODES[item.transportMode].label}
+            </span>
+            {item.travelMinutes > 0 && (
+              <span className="font-semibold text-indigo-600">約 {item.travelMinutes} 分鐘</span>
+            )}
+            {tCost > 0 && (
+              <>
+                <span className="text-slate-300">·</span>
+                <span className="font-bold text-emerald-700">
+                  預計交通費 {formatCurrency(convertedTransportCost, displayCurrency)}
+                </span>
+                {tCurrency !== displayCurrency && (
+                  <span className="text-[10px] text-slate-400">
+                    ({formatCurrency(tCost, tCurrency)})
+                  </span>
+                )}
+              </>
+            )}
+            {p2pUrl && (
+              <>
+                <span className="text-slate-300">·</span>
+                <span className="inline-flex items-center gap-0.5 font-semibold text-blue-600 group-hover/route:underline">
+                  點對點路線
+                  <ExternalLink className="h-3 w-3" />
+                </span>
+              </>
+            )}
+          </>
+        );
+
         return (
           <div className="my-1.5 flex items-center gap-2 pl-7 text-xs text-slate-500">
             <div className="h-4 w-px bg-indigo-200" />
-            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-              <TransportIcon mode={item.transportMode} />
-              <span>
-                {isLast ? '回程 ' : ''}
-                {TRANSPORT_MODES[item.transportMode].label}
-              </span>
-              {item.travelMinutes > 0 && (
-                <span className="font-semibold text-indigo-600">約 {item.travelMinutes} 分鐘</span>
-              )}
-              {tCost > 0 && (
-                <>
-                  <span className="text-slate-300">·</span>
-                  <span className="font-bold text-emerald-700">
-                    預計交通費 {formatCurrency(convertedTransportCost, displayCurrency)}
-                  </span>
-                  {tCurrency !== displayCurrency && (
-                    <span className="text-[10px] text-slate-400">
-                      ({formatCurrency(tCost, tCurrency)})
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
+            {p2pUrl ? (
+              <a
+                href={p2pUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                title={`在 Google Maps 開啟點對點路線：${item.title} → ${nextItem?.title || ''}`}
+                className="group/route inline-flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50/70 hover:text-slate-800"
+              >
+                {pillContent}
+              </a>
+            ) : (
+              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                {pillContent}
+              </div>
+            )}
           </div>
         );
       })()}

@@ -67,6 +67,40 @@ export function buildGoogleMapsDirectionsUrl(items: ItineraryItem[]): string {
   return `${base}${waypointsParam}&travelmode=driving&hl=zh-TW`;
 }
 
+/** 建立兩站之間的 Google Maps 點對點路線導航連結 */
+export function buildPointToPointDirectionsUrl(
+  from: ItineraryItem,
+  to?: ItineraryItem
+): string | null {
+  if (!to) return null;
+
+  const formatEndpoint = (item: ItineraryItem): string => {
+    if (
+      item.coordinates &&
+      Number.isFinite(item.coordinates.lat) &&
+      Number.isFinite(item.coordinates.lng)
+    ) {
+      return `${item.coordinates.lat.toFixed(6)},${item.coordinates.lng.toFixed(6)}`;
+    }
+    return item.address?.trim() || item.title.trim();
+  };
+
+  const origin = formatEndpoint(from);
+  const destination = formatEndpoint(to);
+  if (!origin || !destination) return null;
+
+  const travelMode =
+    from.transportMode === 'walk'
+      ? 'walking'
+      : from.transportMode === 'transit'
+      ? 'transit'
+      : 'driving';
+
+  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
+    origin
+  )}&destination=${encodeURIComponent(destination)}&travelmode=${travelMode}&hl=zh-TW`;
+}
+
 const routeSegmentCache = new Map<string, [number, number][]>();
 
 function buildDirectSegments(mapped: MappedStop[]): RouteSegment[] {
