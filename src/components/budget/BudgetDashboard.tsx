@@ -1,9 +1,10 @@
-import { AlertTriangle, Coins, PiggyBank, SlidersHorizontal, TrendingUp, Users } from 'lucide-react';
+import { AlertTriangle, Car, Coins, PiggyBank, SlidersHorizontal, TrendingUp, Users } from 'lucide-react';
 import { CATEGORIES, CATEGORY_LIST } from '../../constants/currencies';
 import type { DayPlan, TripPlan } from '../../types/itinerary';
 import {
   calculateCategoryBreakdown,
   calculateDayTotal,
+  calculateTotalTransportCost,
   calculateTripTotal,
   convertCurrency,
   formatCurrency,
@@ -43,6 +44,8 @@ export function BudgetDashboard({
   const maxDailyTotal = Math.max(...dailyTotals.map((d) => d.total), 1);
 
   const categoryTotals = calculateCategoryBreakdown(trip, displayCurrency);
+  const totalTransportCost = calculateTotalTransportCost(trip, displayCurrency);
+  const transportPct = totalSpent > 0 ? Math.round((totalTransportCost / totalSpent) * 100) : 0;
 
   return (
     <section className="no-print rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
@@ -81,7 +84,12 @@ export function BudgetDashboard({
           </div>
           <div className="mt-1 text-xs text-slate-500">
             共 {trip.days.length} 天 /{' '}
-            {trip.days.reduce((acc, d) => acc + d.items.length, 0)} 個行程項目
+            {trip.days.reduce((acc, d) => acc + d.items.length, 0)} 個項目
+            {totalTransportCost > 0 && (
+              <span className="ml-1 font-medium text-teal-700">
+                （含交通 {formatCurrency(totalTransportCost, displayCurrency)}）
+              </span>
+            )}
           </div>
         </div>
 
@@ -196,6 +204,14 @@ export function BudgetDashboard({
                 </div>
               );
             })}
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs text-teal-700">
+              <Car className="h-3.5 w-3.5 shrink-0" />
+              <span className="font-semibold">預計交通費用</span>
+              <span className="font-bold">
+                {formatCurrency(totalTransportCost, displayCurrency)}
+              </span>
+              <span className="opacity-75">({transportPct}%)</span>
+            </div>
           </div>
         </div>
       </div>

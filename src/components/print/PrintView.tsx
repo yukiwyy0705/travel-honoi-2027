@@ -3,6 +3,7 @@ import { CATEGORIES, TRANSPORT_MODES } from '../../constants/currencies';
 import type { TripPlan } from '../../types/itinerary';
 import {
   calculateDayTotal,
+  calculateTotalTransportCost,
   calculateTripTotal,
   convertCurrency,
   formatCurrency,
@@ -16,6 +17,7 @@ interface PrintViewProps {
 
 export function PrintView({ trip, onExitPrintMode }: PrintViewProps) {
   const totalSpent = calculateTripTotal(trip, trip.displayCurrency);
+  const totalTransport = calculateTotalTransportCost(trip, trip.displayCurrency);
   const perPerson = totalSpent / Math.max(1, trip.travelersCount);
 
   return (
@@ -68,6 +70,11 @@ export function PrintView({ trip, onExitPrintMode }: PrintViewProps) {
               <div className="text-xs font-medium text-slate-600">
                 平均每人 {formatCurrency(perPerson, trip.displayCurrency)}
               </div>
+              {totalTransport > 0 && (
+                <div className="mt-0.5 text-[11px] font-medium text-teal-700">
+                  含預計交通費用 {formatCurrency(totalTransport, trip.displayCurrency)}
+                </div>
+              )}
             </div>
           </div>
         </div>

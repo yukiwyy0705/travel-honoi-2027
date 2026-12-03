@@ -55,7 +55,28 @@ export function calculateTripTotal(trip: TripPlan, targetCurrency: CurrencyCode)
   );
 }
 
-/** 計算各分類花費總額（各段交通／叫車費自動歸入 transport 分類） */
+/** 計算整趟旅程所有行程段的「預計交通費用」（含 Grab 叫車、私人包車與接駁） */
+export function calculateTotalTransportCost(
+  trip: TripPlan,
+  targetCurrency: CurrencyCode
+): number {
+  let total = 0;
+  for (const day of trip.days) {
+    for (const item of day.items) {
+      if (item.transportMode !== 'none' && (item.transportCost || 0) > 0) {
+        total += convertCurrency(
+          item.transportCost || 0,
+          item.transportCostCurrency || item.costCurrency,
+          targetCurrency,
+          trip.exchangeRatesToUSD
+        );
+      }
+    }
+  }
+  return total;
+}
+
+/** 計算各分類景點花費總額（各段交通／叫車費改由 calculateTotalTransportCost 獨立統計） */
 export function calculateCategoryBreakdown(
   trip: TripPlan,
   targetCurrency: CurrencyCode
@@ -77,14 +98,6 @@ export function calculateCategoryBreakdown(
         targetCurrency,
         trip.exchangeRatesToUSD
       );
-      if (item.transportMode !== 'none' && (item.transportCost || 0) > 0) {
-        breakdown.transport += convertCurrency(
-          item.transportCost || 0,
-          item.transportCostCurrency || item.costCurrency,
-          targetCurrency,
-          trip.exchangeRatesToUSD
-        );
-      }
     }
   }
 
