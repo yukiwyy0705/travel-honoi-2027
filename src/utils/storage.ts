@@ -64,8 +64,11 @@ export function loadTripFromStorage(): TripPlan {
     const needsMapUrlUpgrade = normalized.days.some((d) =>
       d.items.some((i) => isCoordinateOnlyMapUrl(i.mapUrl))
     );
+    const needsThumbnailBackfill =
+      normalized.id === 'trip-hanoi-2027' &&
+      normalized.days.some((d) => d.items.some((i) => !i.thumbnailUrl));
 
-    if (needsTransportBackfill || needsMapUrlUpgrade) {
+    if (needsTransportBackfill || needsMapUrlUpgrade || needsThumbnailBackfill) {
       return {
         ...normalized,
         days: normalized.days.map((day) => ({
@@ -95,6 +98,13 @@ export function loadTripFromStorage(): TripPlan {
               nextItem = {
                 ...nextItem,
                 mapUrl: upgradedUrl,
+              };
+            }
+
+            if (!nextItem.thumbnailUrl && ref?.thumbnailUrl) {
+              nextItem = {
+                ...nextItem,
+                thumbnailUrl: ref.thumbnailUrl,
               };
             }
 

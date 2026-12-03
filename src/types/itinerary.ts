@@ -44,6 +44,7 @@ export interface ItineraryItem {
   address?: string;
   coordinates?: Coordinates;
   mapUrl?: string;
+  thumbnailUrl?: string;
   notes: string;
 }
 

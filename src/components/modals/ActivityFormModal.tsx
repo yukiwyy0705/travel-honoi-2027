@@ -50,6 +50,7 @@ export function ActivityFormModal({
   const [latStr, setLatStr] = useState('');
   const [lngStr, setLngStr] = useState('');
   const [mapUrl, setMapUrl] = useState('');
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [notes, setNotes] = useState('');
 
   // 地點搜尋自動完成狀態
@@ -82,6 +83,7 @@ export function ActivityFormModal({
       setLatStr(initialItem.coordinates ? String(initialItem.coordinates.lat) : '');
       setLngStr(initialItem.coordinates ? String(initialItem.coordinates.lng) : '');
       setMapUrl(initialItem.mapUrl || '');
+      setThumbnailUrl(initialItem.thumbnailUrl || '');
       setNotes(initialItem.notes || '');
     } else {
       setTitle('');
@@ -99,6 +101,7 @@ export function ActivityFormModal({
       setLatStr('');
       setLngStr('');
       setMapUrl('');
+      setThumbnailUrl('');
       setNotes('');
     }
   }, [isOpen, initialItem, defaultCurrency]);
@@ -196,6 +199,7 @@ export function ActivityFormModal({
       address: address.trim() || undefined,
       coordinates,
       mapUrl: finalMapUrl,
+      thumbnailUrl: thumbnailUrl.trim() || undefined,
       notes: notes.trim(),
     });
     onClose();
@@ -514,6 +518,20 @@ export function ActivityFormModal({
                 ))}
               </select>
             </div>
+          </div>
+
+          {/* 自訂地方相片縮圖網址（選填） */}
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-700">
+              地方相片縮圖網址（選填，留空將自動依地點名稱搜尋實景相片）
+            </label>
+            <input
+              type="url"
+              value={thumbnailUrl}
+              onChange={(e) => setThumbnailUrl(e.target.value)}
+              placeholder="https://...（若有設定 VITE_GOOGLE_MAPS_API_KEY 會優先從 Google Places 取相片）"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
           </div>
 
           {/* 備註 */}

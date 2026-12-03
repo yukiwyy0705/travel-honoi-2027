@@ -21,6 +21,7 @@ import type { CurrencyCode, ItineraryItem, TransportMode } from '../../types/iti
 import { convertCurrency, formatCurrency } from '../../utils/currency';
 import { buildPointToPointDirectionsUrl } from '../../utils/routing';
 import { formatDuration, isOvernightSpan } from '../../utils/timeline';
+import { PlaceThumbnail } from '../map/PlaceThumbnail';
 
 interface ActivityCardProps {
   item: ItineraryItem;
@@ -158,32 +159,41 @@ export function ActivityCard({
               )}
             </div>
 
-            {/* 景點標題 */}
-            <h4 className="mt-1.5 text-sm font-bold text-slate-900 sm:text-base">{item.title}</h4>
+            {/* 景點標題、地址、備註 + 右側 Google Maps 地方縮圖 */}
+            <div className="mt-1.5 flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h4 className="text-sm font-bold text-slate-900 sm:text-base">{item.title}</h4>
 
-            {/* 地址與座標 */}
-            {(item.address || item.coordinates) && (
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                {item.address && (
-                  <span className="inline-flex items-center gap-1 truncate max-w-full">
-                    <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-                    <span className="truncate">{item.address}</span>
-                  </span>
+                {(item.address || item.coordinates) && (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                    {item.address && (
+                      <span className="inline-flex max-w-full items-center gap-1 truncate">
+                        <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                        <span className="truncate">{item.address}</span>
+                      </span>
+                    )}
+                    {item.coordinates && (
+                      <span className="font-mono text-[11px] text-slate-400">
+                        ({item.coordinates.lat.toFixed(4)}, {item.coordinates.lng.toFixed(4)})
+                      </span>
+                    )}
+                  </div>
                 )}
-                {item.coordinates && (
-                  <span className="font-mono text-[11px] text-slate-400">
-                    ({item.coordinates.lat.toFixed(4)}, {item.coordinates.lng.toFixed(4)})
-                  </span>
+
+                {item.notes && (
+                  <p className="mt-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs leading-relaxed text-slate-600">
+                    {item.notes}
+                  </p>
                 )}
               </div>
-            )}
 
-            {/* 備註 */}
-            {item.notes && (
-              <p className="mt-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs leading-relaxed text-slate-600">
-                {item.notes}
-              </p>
-            )}
+              <PlaceThumbnail
+                title={item.title}
+                address={item.address}
+                thumbnailUrl={item.thumbnailUrl}
+                mapUrl={item.mapUrl}
+              />
+            </div>
 
             {/* 底部資訊與操作按鈕 */}
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">

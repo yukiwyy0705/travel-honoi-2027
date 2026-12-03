@@ -3,9 +3,83 @@ import type { DayPlan, ItineraryItem, TripPlan } from '../types/itinerary';
 import { buildGoogleMapsUrl } from '../utils/geocoding';
 import { recalculateDayTimeline, recalculateTripDates } from '../utils/timeline';
 
+const PHOTO_URLS = {
+  noiBaiAirport:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Domestic_Terminal_of_Noi_Bai_International_Airport_20231213.jpg/330px-Domestic_Terminal_of_Noi_Bai_International_Airport_20231213.jpg',
+  westLake:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/H%E1%BB%93_T%C3%A2y_ho%C3%A0ng_h%C3%B4n_-_NKS.jpg/330px-H%E1%BB%93_T%C3%A2y_ho%C3%A0ng_h%C3%B4n_-_NKS.jpg',
+  pho: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Bowl_of_Meatball_pho.jpg/330px-Bowl_of_Meatball_pho.jpg',
+  cathedral:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/St._Joseph%27s_Cathedral_-_Hanoi%2C_Vietnam.jpg/330px-St._Joseph%27s_Cathedral_-_Hanoi%2C_Vietnam.jpg',
+  hoanKiem:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Thap_Rua.jpg/330px-Thap_Rua.jpg',
+  trainStreet:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Hanoi_Train_Street_%2820231225b%29_%2853489076293%29.jpg/330px-Hanoi_Train_Street_%2820231225b%29_%2853489076293%29.jpg',
+  chaCa:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Ch%E1%BA%A3_c%C3%A1_L%C3%A3_V%E1%BB%8Dng_H%C3%A0_N%E1%BB%99i.jpg/330px-Ch%E1%BA%A3_c%C3%A1_L%C3%A3_V%E1%BB%8Dng_H%C3%A0_N%E1%BB%99i.jpg',
+  spa: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Spa_Picture_2.jpg/330px-Spa_Picture_2.jpg',
+  banhMi:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/B%C3%A1nh_m%C3%AC_th%E1%BB%8Bt_n%C6%B0%E1%BB%9Bng.png/330px-B%C3%A1nh_m%C3%AC_th%E1%BB%8Bt_n%C6%B0%E1%BB%9Bng.png',
+  bunCha:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/B%C3%BAn_ch%E1%BA%A3_Vietnamese_food.jpg/330px-B%C3%BAn_ch%E1%BA%A3_Vietnamese_food.jpg',
+  eggCoffee:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/C%C3%A0_ph%C3%AA_tr%E1%BB%A9ng.jpg/330px-C%C3%A0_ph%C3%AA_tr%E1%BB%A9ng.jpg',
+  tranQuoc:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Tran_Quoc_Pagoda%2C_Hanoi%2C_Vietnam.jpg/330px-Tran_Quoc_Pagoda%2C_Hanoi%2C_Vietnam.jpg',
+  cafe: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Caf%C3%A9_de_Flore.jpg/330px-Caf%C3%A9_de_Flore.jpg',
+  hanoiSkyline:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Hanoi_skyline_with_Ba_Vi_Mountain.jpg/330px-Hanoi_skyline_with_Ba_Vi_Mountain.jpg',
+  tamVi:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/2023-07-28_Cuisine_of_Hanoi_%E4%B8%80%E8%88%AC%E5%AE%B6%E5%BA%AD%E3%83%99%E3%83%88%E3%83%8A%E3%83%A0%E6%96%99%E7%90%86DSCF0706.jpg/330px-2023-07-28_Cuisine_of_Hanoi_%E4%B8%80%E8%88%AC%E5%AE%B6%E5%BA%AD%E3%83%99%E3%83%88%E3%83%8A%E3%83%A0%E6%96%99%E7%90%86DSCF0706.jpg',
+  haLongBay:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Ha_Long_Bay_in_2019.jpg/330px-Ha_Long_Bay_in_2019.jpg',
+  catBaMarina:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Cat_Ba_town.JPG/330px-Cat_Ba_town.JPG',
+  pineForest:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Pinus_jeffreyi_at_Lassen_Volcanic_National_Park.jpg/330px-Pinus_jeffreyi_at_Lassen_Volcanic_National_Park.jpg',
+  villaResort:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Pyramid_resort_jasper.JPG/330px-Pyramid_resort_jasper.JPG',
+  bbq: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Grillen_-_BBQ_-_Barbeque_-_Fleisch_auf_dem_Grill.jpg/330px-Grillen_-_BBQ_-_Barbeque_-_Fleisch_auf_dem_Grill.jpg',
+  hotPot:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Day177lilybday.JPG/330px-Day177lilybday.JPG',
+};
+
+const ITEM_PHOTO_MAP: Record<string, string> = {
+  'd1-1': PHOTO_URLS.noiBaiAirport,
+  'd1-2': PHOTO_URLS.westLake,
+  'd1-3': PHOTO_URLS.pho,
+  'd1-4': PHOTO_URLS.cathedral,
+  'd1-5': PHOTO_URLS.hoanKiem,
+  'd1-6': PHOTO_URLS.trainStreet,
+  'd1-7': PHOTO_URLS.chaCa,
+  'd1-8': PHOTO_URLS.spa,
+  'd2-1': PHOTO_URLS.banhMi,
+  'd2-2': PHOTO_URLS.bunCha,
+  'd2-3': PHOTO_URLS.eggCoffee,
+  'd2-4': PHOTO_URLS.tranQuoc,
+  'd2-5': PHOTO_URLS.cafe,
+  'd2-6': PHOTO_URLS.hanoiSkyline,
+  'd2-7': PHOTO_URLS.tamVi,
+  'd3-1': PHOTO_URLS.westLake,
+  'd3-2': PHOTO_URLS.catBaMarina,
+  'd3-3': PHOTO_URLS.haLongBay,
+  'd3-4': PHOTO_URLS.haLongBay,
+  'd4-1': PHOTO_URLS.haLongBay,
+  'd4-2': PHOTO_URLS.catBaMarina,
+  'd4-3': PHOTO_URLS.villaResort,
+  'd4-4': PHOTO_URLS.bbq,
+  'd5-1': PHOTO_URLS.villaResort,
+  'd5-2': PHOTO_URLS.pineForest,
+  'd5-3': PHOTO_URLS.hotPot,
+  'd6-1': PHOTO_URLS.pineForest,
+  'd6-2': PHOTO_URLS.noiBaiAirport,
+  'd6-3': PHOTO_URLS.noiBaiAirport,
+};
+
 function makeItem(partial: Omit<ItineraryItem, 'endTime'>): ItineraryItem {
   return {
     ...partial,
+    thumbnailUrl: partial.thumbnailUrl ?? ITEM_PHOTO_MAP[partial.id],
     endTime: partial.startTime,
   };
 }
