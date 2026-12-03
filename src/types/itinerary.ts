@@ -37,6 +37,8 @@ export interface ItineraryItem {
   durationMinutes: number;
   transportMode: TransportMode;
   travelMinutes: number;
+  transportCost?: number;
+  transportCostCurrency?: CurrencyCode;
   cost: number;
   costCurrency: CurrencyCode;
   address?: string;

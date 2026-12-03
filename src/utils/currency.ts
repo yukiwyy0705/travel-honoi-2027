@@ -26,16 +26,25 @@ export function formatCurrency(amount: number, currency: CurrencyCode): string {
   return `${meta.symbol}${formatted}`;
 }
 
-/** 計算單日總花費（換算至指定目標幣別） */
+/** 計算單日總花費（包含景點花費與各段交通／叫車費，換算至指定目標幣別） */
 export function calculateDayTotal(
   day: DayPlan,
   targetCurrency: CurrencyCode,
   ratesToUSD: Record<CurrencyCode, number>
 ): number {
-  return day.items.reduce(
-    (sum, item) => sum + convertCurrency(item.cost, item.costCurrency, targetCurrency, ratesToUSD),
-    0
-  );
+  return day.items.reduce((sum, item) => {
+    const activitySpent = convertCurrency(item.cost, item.costCurrency, targetCurrency, ratesToUSD);
+    const transportSpent =
+      item.transportMode !== 'none' && (item.transportCost || 0) > 0
+        ? convertCurrency(
+            item.transportCost || 0,
+            item.transportCostCurrency || item.costCurrency,
+            targetCurrency,
+            ratesToUSD
+          )
+        : 0;
+    return sum + activitySpent + transportSpent;
+  }, 0);
 }
 
 /** 計算整趟旅程總花費 */
@@ -46,7 +55,7 @@ export function calculateTripTotal(trip: TripPlan, targetCurrency: CurrencyCode)
   );
 }
 
-/** 計算各分類花費總額 */
+/** 計算各分類花費總額（各段交通／叫車費自動歸入 transport 分類） */
 export function calculateCategoryBreakdown(
   trip: TripPlan,
   targetCurrency: CurrencyCode
@@ -68,6 +77,14 @@ export function calculateCategoryBreakdown(
         targetCurrency,
         trip.exchangeRatesToUSD
       );
+      if (item.transportMode !== 'none' && (item.transportCost || 0) > 0) {
+        breakdown.transport += convertCurrency(
+          item.transportCost || 0,
+          item.transportCostCurrency || item.costCurrency,
+          targetCurrency,
+          trip.exchangeRatesToUSD
+        );
+      }
     }
   }
 

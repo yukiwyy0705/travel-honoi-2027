@@ -49,7 +49,39 @@ export function loadTripFromStorage(): TripPlan {
     const serialized = localStorage.getItem(STORAGE_KEY);
     if (!serialized) return createDefaultHanoiTrip();
     const parsed = JSON.parse(serialized);
-    return normalizeTripPlan(parsed) || createDefaultHanoiTrip();
+    const normalized = normalizeTripPlan(parsed);
+    if (!normalized) return createDefaultHanoiTrip();
+
+    // 若使用者先前已儲存預設河內行程（尚未含各段交通費欄位），自動補齊預設交通費且保留其餘自訂內容
+    if (
+      normalized.id === 'trip-hanoi-2027' &&
+      !normalized.days.some((d) => d.items.some((i) => i.transportCost !== undefined))
+    ) {
+      const sample = createDefaultHanoiTrip();
+      const sampleItemMap = new Map(
+        sample.days.flatMap((d) => d.items.map((item) => [item.id, item] as const))
+      );
+      return {
+        ...normalized,
+        days: normalized.days.map((day) => ({
+          ...day,
+          items: day.items.map((item) => {
+            const ref = sampleItemMap.get(item.id);
+            if (!ref || ref.transportCost === undefined) return item;
+            const movedFromActivityCost =
+              (item.id === 'd4-2' || item.id === 'd6-1') && item.cost === ref.transportCost;
+            return {
+              ...item,
+              cost: movedFromActivityCost ? 0 : item.cost,
+              transportCost: ref.transportCost,
+              transportCostCurrency: ref.transportCostCurrency,
+            };
+          }),
+        })),
+      };
+    }
+
+    return normalized;
   } catch {
     return createDefaultHanoiTrip();
   }

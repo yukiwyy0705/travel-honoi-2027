@@ -232,19 +232,43 @@ export function ActivityCard({
         </div>
       </div>
 
-      {/* 往下一站的交通連線 */}
-      {!isLast && item.transportMode !== 'none' && (
-        <div className="my-1.5 flex items-center gap-2 pl-7 text-xs text-slate-500">
-          <div className="h-4 w-px bg-indigo-200" />
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-            <TransportIcon mode={item.transportMode} />
-            <span>{TRANSPORT_MODES[item.transportMode].label}</span>
-            {item.travelMinutes > 0 && (
-              <span className="font-semibold text-indigo-600">約 {item.travelMinutes} 分鐘</span>
-            )}
+      {/* 往下一站的交通連線（含該程預計交通費與叫車費） */}
+      {item.transportMode !== 'none' && (!isLast || (item.transportCost || 0) > 0) && (() => {
+        const tCost = item.transportCost || 0;
+        const tCurrency = item.transportCostCurrency || item.costCurrency;
+        const convertedTransportCost =
+          tCost > 0
+            ? convertCurrency(tCost, tCurrency, displayCurrency, exchangeRatesToUSD)
+            : 0;
+        return (
+          <div className="my-1.5 flex items-center gap-2 pl-7 text-xs text-slate-500">
+            <div className="h-4 w-px bg-indigo-200" />
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+              <TransportIcon mode={item.transportMode} />
+              <span>
+                {isLast ? '回程 ' : ''}
+                {TRANSPORT_MODES[item.transportMode].label}
+              </span>
+              {item.travelMinutes > 0 && (
+                <span className="font-semibold text-indigo-600">約 {item.travelMinutes} 分鐘</span>
+              )}
+              {tCost > 0 && (
+                <>
+                  <span className="text-slate-300">·</span>
+                  <span className="font-bold text-emerald-700">
+                    預計交通費 {formatCurrency(convertedTransportCost, displayCurrency)}
+                  </span>
+                  {tCurrency !== displayCurrency && (
+                    <span className="text-[10px] text-slate-400">
+                      ({formatCurrency(tCost, tCurrency)})
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

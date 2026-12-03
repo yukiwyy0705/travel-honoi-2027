@@ -111,6 +111,16 @@ export function PrintView({ trip, onExitPrintMode }: PrintViewProps) {
                           trip.displayCurrency,
                           trip.exchangeRatesToUSD
                         );
+                        const tCost = item.transportCost || 0;
+                        const convertedTransport =
+                          item.transportMode !== 'none' && tCost > 0
+                            ? convertCurrency(
+                                tCost,
+                                item.transportCostCurrency || item.costCurrency,
+                                trip.displayCurrency,
+                                trip.exchangeRatesToUSD
+                              )
+                            : 0;
                         return (
                           <tr key={item.id} className="align-top">
                             <td className="px-2 py-2 font-mono font-bold text-slate-800">
@@ -136,17 +146,28 @@ export function PrintView({ trip, onExitPrintMode }: PrintViewProps) {
                             </td>
                             <td className="px-2 py-2 text-[11px] text-slate-600">
                               <div>停留 {formatDuration(item.durationMinutes)}</div>
-                              {idx < day.items.length - 1 && item.transportMode !== 'none' && (
-                                <div className="mt-0.5 text-slate-500">
-                                  → {TRANSPORT_MODES[item.transportMode].label}{' '}
-                                  {item.travelMinutes > 0 ? `${item.travelMinutes}m` : ''}
-                                </div>
-                              )}
+                              {item.transportMode !== 'none' &&
+                                (idx < day.items.length - 1 || tCost > 0) && (
+                                  <div className="mt-0.5 text-slate-500">
+                                    → {TRANSPORT_MODES[item.transportMode].label}{' '}
+                                    {item.travelMinutes > 0 ? `${item.travelMinutes}m` : ''}
+                                    {convertedTransport > 0 && (
+                                      <span className="ml-1 font-semibold text-emerald-700">
+                                        ({formatCurrency(convertedTransport, trip.displayCurrency)})
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                             </td>
                             <td className="px-2 py-2 text-right font-semibold text-slate-900">
                               {item.cost > 0
                                 ? formatCurrency(converted, trip.displayCurrency)
                                 : '—'}
+                              {convertedTransport > 0 && (
+                                <div className="text-[10px] font-normal text-emerald-700">
+                                  +交通 {formatCurrency(convertedTransport, trip.displayCurrency)}
+                                </div>
+                              )}
                             </td>
                           </tr>
                         );

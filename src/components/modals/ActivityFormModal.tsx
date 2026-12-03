@@ -42,6 +42,8 @@ export function ActivityFormModal({
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [transportMode, setTransportMode] = useState<TransportMode>('grab');
   const [travelMinutes, setTravelMinutes] = useState(15);
+  const [transportCost, setTransportCost] = useState(0);
+  const [transportCostCurrency, setTransportCostCurrency] = useState<CurrencyCode>('VND');
   const [cost, setCost] = useState(0);
   const [costCurrency, setCostCurrency] = useState<CurrencyCode>(defaultCurrency);
   const [address, setAddress] = useState('');
@@ -72,6 +74,8 @@ export function ActivityFormModal({
       setDurationMinutes(initialItem.durationMinutes);
       setTransportMode(initialItem.transportMode);
       setTravelMinutes(initialItem.travelMinutes);
+      setTransportCost(initialItem.transportCost || 0);
+      setTransportCostCurrency(initialItem.transportCostCurrency || initialItem.costCurrency);
       setCost(initialItem.cost);
       setCostCurrency(initialItem.costCurrency);
       setAddress(initialItem.address || '');
@@ -87,6 +91,8 @@ export function ActivityFormModal({
       setDurationMinutes(60);
       setTransportMode('grab');
       setTravelMinutes(15);
+      setTransportCost(0);
+      setTransportCostCurrency(defaultCurrency);
       setCost(0);
       setCostCurrency(defaultCurrency);
       setAddress('');
@@ -179,6 +185,11 @@ export function ActivityFormModal({
       durationMinutes: Math.max(0, Number(durationMinutes) || 0),
       transportMode,
       travelMinutes: transportMode === 'none' ? 0 : Math.max(0, Number(travelMinutes) || 0),
+      transportCost:
+        transportMode === 'none' || transportMode === 'walk'
+          ? 0
+          : Math.max(0, Number(transportCost) || 0),
+      transportCostCurrency,
       cost: Math.max(0, Number(cost) || 0),
       costCurrency,
       address: address.trim() || undefined,
@@ -435,6 +446,39 @@ export function ActivityFormModal({
                   onChange={(e) => setTravelMinutes(Number(e.target.value))}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus:border-indigo-500 focus:outline-none"
                 />
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  該程預計交通費（含 Grab 叫車／包車）
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  disabled={transportMode === 'none' || transportMode === 'walk'}
+                  value={transportMode === 'none' || transportMode === 'walk' ? 0 : transportCost}
+                  onChange={(e) => setTransportCost(Number(e.target.value))}
+                  placeholder="例如：95000"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">交通費幣別</label>
+                <select
+                  disabled={transportMode === 'none' || transportMode === 'walk'}
+                  value={transportCostCurrency}
+                  onChange={(e) => setTransportCostCurrency(e.target.value as CurrencyCode)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                >
+                  {CURRENCY_LIST.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
