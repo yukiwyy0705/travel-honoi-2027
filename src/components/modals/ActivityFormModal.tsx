@@ -1,4 +1,4 @@
-import { Loader2, Lock, MapPin, Search, X } from 'lucide-react';
+import { Loader2, Lock, MapPin, Search, Star, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   CATEGORY_LIST,
@@ -37,6 +37,7 @@ export function ActivityFormModal({
 }: ActivityFormModalProps) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<ActivityCategory>('sightseeing');
+  const [isMustVisit, setIsMustVisit] = useState(false);
   const [isTimePinned, setIsTimePinned] = useState(false);
   const [startTime, setStartTime] = useState('09:00');
   const [durationMinutes, setDurationMinutes] = useState(60);
@@ -70,6 +71,7 @@ export function ActivityFormModal({
     if (initialItem) {
       setTitle(initialItem.title);
       setCategory(initialItem.category);
+      setIsMustVisit(Boolean(initialItem.isMustVisit));
       setIsTimePinned(initialItem.isTimePinned);
       setStartTime(initialItem.startTime);
       setDurationMinutes(initialItem.durationMinutes);
@@ -88,6 +90,7 @@ export function ActivityFormModal({
     } else {
       setTitle('');
       setCategory('sightseeing');
+      setIsMustVisit(false);
       setIsTimePinned(false);
       setStartTime('09:00');
       setDurationMinutes(60);
@@ -184,6 +187,7 @@ export function ActivityFormModal({
     onSave({
       title: title.trim(),
       category,
+      isMustVisit,
       isTimePinned,
       startTime,
       durationMinutes: Math.max(0, Number(durationMinutes) || 0),
@@ -302,11 +306,11 @@ export function ActivityFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">分類標籤</label>
+              <label className="mb-1 block text-xs font-bold text-[#3E3A39]">分類標籤</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ActivityCategory)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border-2 border-[#3E3A39] bg-white px-3 py-2 text-sm text-[#3E3A39] focus:outline-none"
               >
                 {CATEGORY_LIST.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -316,6 +320,17 @@ export function ActivityFormModal({
               </select>
             </div>
           </div>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#3E3A39] bg-[#F2A497]/40 px-3 py-1.5 text-xs font-bold text-[#3E3A39]">
+            <input
+              type="checkbox"
+              checked={isMustVisit}
+              onChange={(e) => setIsMustVisit(e.target.checked)}
+              className="h-4 w-4 rounded border-[#3E3A39]"
+            />
+            <Star className="h-3.5 w-3.5 fill-[#F6D27A] text-[#3E3A39]" />
+            標記為重點「必去」行程
+          </label>
 
           {/* 經緯度座標與地址 */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

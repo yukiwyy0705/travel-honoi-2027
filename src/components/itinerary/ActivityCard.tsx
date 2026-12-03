@@ -3,7 +3,6 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   ArrowDown,
   Car,
-  Clock,
   Crosshair,
   ExternalLink,
   Footprints,
@@ -13,6 +12,7 @@ import {
   Pencil,
   Plane,
   Ship,
+  Star,
   Train,
   Trash2,
 } from 'lucide-react';
@@ -76,6 +76,7 @@ export function ActivityCard({
   };
 
   const categoryMeta = CATEGORIES[item.category];
+  const transportMeta = TRANSPORT_MODES[item.transportMode];
   const convertedCost = convertCurrency(
     item.cost,
     item.costCurrency,
@@ -85,167 +86,173 @@ export function ActivityCard({
   const overnight = isOvernightSpan(item.startTime, item.durationMinutes);
 
   return (
-    <div ref={setNodeRef} style={style} className={isDragging ? 'opacity-40' : ''}>
-      <div
-        className={`group relative rounded-xl border bg-white p-3.5 shadow-2xs transition ${
-          isFocused
-            ? 'border-indigo-500 ring-2 ring-indigo-200'
-            : 'border-slate-200/90 hover:border-indigo-300 hover:shadow-sm'
-        }`}
-      >
-        <div className="flex items-start gap-2.5">
-          {/* 拖曳手把與圖釘編號 */}
-          <div className="flex flex-col items-center gap-1.5 pt-0.5">
-            <button
-              type="button"
-              {...attributes}
-              {...listeners}
-              title="拖曳調整順序或移動至其他天數"
-              className="cursor-grab rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing"
-            >
-              <GripVertical className="h-4 w-4" />
-            </button>
+    <div ref={setNodeRef} style={style} className={isDragging ? 'opacity-45' : ''}>
+      <div className="flex items-stretch gap-2.5 sm:gap-3">
+        {/* 左側繪本時間軸（開始／結束時間 ＋ 彩色直條） */}
+        <div className="flex w-12 shrink-0 flex-col items-center pt-1 sm:w-14">
+          <span className="text-xs font-bold tabular-nums text-[#3E3A39]">{item.startTime}</span>
+          <div className="my-1 flex flex-1 flex-col items-center">
             <span
-              className="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-white shadow-2xs"
-              style={{ backgroundColor: categoryMeta.markerColor }}
-              title={`地圖編號 #${index + 1}`}
+              className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#3E3A39] text-[10px] font-bold text-[#3E3A39]"
+              style={{ backgroundColor: categoryMeta.railColor }}
+              title={`站點 #${index + 1}`}
             >
               {index + 1}
             </span>
+            <div
+              className="mt-1 w-2 flex-1 rounded-full border-2 border-[#3E3A39]"
+              style={{ backgroundColor: categoryMeta.railColor }}
+            />
           </div>
+          <span className="text-[11px] tabular-nums text-[#3E3A39]/70">
+            {item.endTime}
+            {overnight ? '+1' : ''}
+          </span>
+        </div>
 
-          {/* 卡片主體內容 */}
-          <div className="min-w-0 flex-1">
-            {/* 頂部時間與分類 */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">
-                  <Clock className="h-3 w-3 text-cyan-300" />
-                  {item.startTime} – {item.endTime}
-                  {overnight && (
-                    <span className="ml-0.5 rounded bg-amber-500/30 px-1 text-[10px] text-amber-200">
-                      +1d
-                    </span>
-                  )}
+        {/* 右側繪本粗框景點卡片 */}
+        <div
+          className={`min-w-0 flex-1 rounded-[22px] border-[3px] border-[#3E3A39] bg-[#FFFFFF] p-3.5 transition ${
+            isFocused ? 'bg-[#FFF9E6]' : ''
+          }`}
+        >
+          {/* 頂部：拖曳手把、必去標籤、分類標籤、花費 */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                {...attributes}
+                {...listeners}
+                title="拖曳調整順序或跨天數移動"
+                className="cursor-grab rounded-lg border-2 border-[#3E3A39]/25 bg-[#FFFCF6] p-0.5 text-[#3E3A39]/70 hover:border-[#3E3A39] hover:text-[#3E3A39] active:cursor-grabbing"
+              >
+                <GripVertical className="h-3.5 w-3.5" />
+              </button>
+
+              {item.isMustVisit && (
+                <span className="inline-flex items-center gap-0.5 rounded-full border-2 border-[#3E3A39] bg-[#F2A497] px-2 py-0.5 text-[11px] font-bold text-[#3E3A39]">
+                  <Star className="h-3 w-3 fill-[#F6D27A] text-[#3E3A39]" />
+                  必去
                 </span>
-                {item.isTimePinned && (
-                  <span
-                    className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 border border-amber-200"
-                    title="已鎖定開始時間，拖曳前後項目時不會被順延覆蓋"
-                  >
-                    <Lock className="h-2.5 w-2.5" />
-                    固定時間
-                  </span>
-                )}
+              )}
+
+              <span
+                className={`inline-flex items-center rounded-full border-2 px-2 py-0.5 text-[11px] font-bold ${categoryMeta.badgeClass}`}
+              >
+                {categoryMeta.label}
+              </span>
+
+              {item.isTimePinned && (
                 <span
-                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${categoryMeta.badgeClass}`}
+                  className="inline-flex items-center gap-0.5 rounded-full border-2 border-[#3E3A39] bg-[#F6D27A] px-2 py-0.5 text-[10px] font-bold text-[#3E3A39]"
+                  title="固定時間，不受拖曳順延影響"
                 >
-                  {categoryMeta.label}
+                  <Lock className="h-2.5 w-2.5" />
+                  固定
                 </span>
-              </div>
-
-              {/* 花費顯示 */}
-              {item.cost > 0 && (
-                <div className="text-right">
-                  <span className="text-sm font-bold text-slate-900">
-                    {formatCurrency(convertedCost, displayCurrency)}
-                  </span>
-                  {item.costCurrency !== displayCurrency && (
-                    <span className="ml-1 text-[11px] text-slate-400">
-                      ({formatCurrency(item.cost, item.costCurrency)})
-                    </span>
-                  )}
-                </div>
               )}
             </div>
 
-            {/* 景點標題、地址、備註 + 右側 Google Maps 地方縮圖 */}
-            <div className="mt-1.5 flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <h4 className="text-sm font-bold text-slate-900 sm:text-base">{item.title}</h4>
-
-                {(item.address || item.coordinates) && (
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                    {item.address && (
-                      <span className="inline-flex max-w-full items-center gap-1 truncate">
-                        <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-                        <span className="truncate">{item.address}</span>
-                      </span>
-                    )}
-                    {item.coordinates && (
-                      <span className="font-mono text-[11px] text-slate-400">
-                        ({item.coordinates.lat.toFixed(4)}, {item.coordinates.lng.toFixed(4)})
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {item.notes && (
-                  <p className="mt-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs leading-relaxed text-slate-600">
-                    {item.notes}
-                  </p>
+            {item.cost > 0 && (
+              <div className="text-right">
+                <span className="text-sm font-bold text-[#3E3A39]">
+                  {formatCurrency(convertedCost, displayCurrency)}
+                </span>
+                {item.costCurrency !== displayCurrency && (
+                  <span className="ml-1 text-[11px] text-[#3E3A39]/60">
+                    ({formatCurrency(item.cost, item.costCurrency)})
+                  </span>
                 )}
               </div>
+            )}
+          </div>
 
-              <PlaceThumbnail
-                title={item.title}
-                address={item.address}
-                thumbnailUrl={item.thumbnailUrl}
-                mapUrl={item.mapUrl}
-              />
+          {/* 標題、地址、備註 ＋ 實景地方相片縮圖 */}
+          <div className="mt-2 flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h4 className="text-sm font-bold leading-snug text-[#3E3A39] sm:text-base">
+                {item.title}
+              </h4>
+
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#3E3A39]/70">
+                <span>
+                  {item.startTime}–{item.endTime} · 停留 {formatDuration(item.durationMinutes)}
+                </span>
+              </div>
+
+              {item.address && (
+                <div className="mt-1 inline-flex max-w-full items-center gap-1 text-xs text-[#3E3A39]/70">
+                  <MapPin className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{item.address}</span>
+                </div>
+              )}
+
+              {item.notes && (
+                <p className="mt-2 rounded-2xl border-2 border-[#3E3A39]/25 bg-[#FFFCF6] px-2.5 py-1.5 text-xs leading-relaxed text-[#3E3A39]/85">
+                  {item.notes}
+                </p>
+              )}
             </div>
 
-            {/* 底部資訊與操作按鈕 */}
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                <span>停留 {formatDuration(item.durationMinutes)}</span>
-                {item.mapUrl && (
-                  <a
-                    href={item.mapUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline"
-                  >
-                    <ExternalLink className="h-3 w-3" />
-                    Google Maps
-                  </a>
-                )}
-              </div>
+            <PlaceThumbnail
+              title={item.title}
+              address={item.address}
+              thumbnailUrl={item.thumbnailUrl}
+              mapUrl={item.mapUrl}
+            />
+          </div>
 
-              <div className="flex items-center gap-1">
-                {item.coordinates && (
-                  <button
-                    type="button"
-                    onClick={onFocusOnMap}
-                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-cyan-700 hover:bg-cyan-50"
-                    title="於右側地圖聚焦此景點"
-                  >
-                    <Crosshair className="h-3.5 w-3.5" />
-                    <span>定位地圖</span>
-                  </button>
-                )}
+          {/* 底部操作列 */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-[#3E3A39]/20 pt-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {item.mapUrl && (
+                <a
+                  href={item.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="ehon-btn inline-flex items-center gap-1 bg-[#FFFCF6] px-2.5 py-0.5 text-[11px] font-bold text-[#3E3A39] hover:bg-[#A8D3E6]"
+                >
+                  <MapPin className="h-3 w-3" />
+                  Google Maps
+                  <ExternalLink className="h-2.5 w-2.5" />
+                </a>
+              )}
+              {item.coordinates && (
                 <button
                   type="button"
-                  onClick={onEdit}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-indigo-700"
+                  onClick={onFocusOnMap}
+                  className="ehon-btn inline-flex items-center gap-1 bg-[#A8D3E6]/50 px-2.5 py-0.5 text-[11px] font-bold text-[#3E3A39] hover:bg-[#A8D3E6]"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span>編輯</span>
+                  <Crosshair className="h-3 w-3" />
+                  定位地圖
                 </button>
-                <button
-                  type="button"
-                  onClick={onDelete}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onEdit}
+                className="inline-flex items-center gap-1 rounded-full border-2 border-[#3E3A39] bg-[#FFFCF6] px-2.5 py-0.5 text-[11px] font-bold text-[#3E3A39] hover:bg-[#F6D27A]"
+              >
+                <Pencil className="h-3 w-3" />
+                編輯
+              </button>
+              <button
+                type="button"
+                onClick={onDelete}
+                aria-label="刪除景點"
+                className="inline-flex items-center justify-center rounded-full border-2 border-[#3E3A39] bg-[#FFFCF6] p-1 text-[#3E3A39] hover:bg-[#F2A497]"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 往下一站的交通連線（點擊直接開啟 Google Maps 點對點路線） */}
+      {/* 彩色交通方式小標籤（附預計交通費 ＋ Google Maps 點對點路線連結） */}
       {item.transportMode !== 'none' && (!isLast || (item.transportCost || 0) > 0) && (() => {
         const tCost = item.transportCost || 0;
         const tCurrency = item.transportCostCurrency || item.costCurrency;
@@ -254,24 +261,29 @@ export function ActivityCard({
             ? convertCurrency(tCost, tCurrency, displayCurrency, exchangeRatesToUSD)
             : 0;
         const p2pUrl = buildPointToPointDirectionsUrl(item, nextItem);
-        const pillContent = (
+
+        const pillInner = (
           <>
-            <TransportIcon mode={item.transportMode} />
-            <span>
+            <span
+              className={`inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#3E3A39] text-[#3E3A39] ${transportMeta.pillColorClass}`}
+            >
+              <TransportIcon mode={item.transportMode} />
+            </span>
+            <span className="font-bold text-[#3E3A39]">
               {isLast ? '回程 ' : ''}
-              {TRANSPORT_MODES[item.transportMode].label}
+              {transportMeta.label}
             </span>
             {item.travelMinutes > 0 && (
-              <span className="font-semibold text-indigo-600">約 {item.travelMinutes} 分鐘</span>
+              <span className="font-bold text-[#3E3A39]/80">約 {item.travelMinutes} 分鐘</span>
             )}
             {tCost > 0 && (
               <>
-                <span className="text-slate-300">·</span>
-                <span className="font-bold text-emerald-700">
+                <span className="text-[#3E3A39]/35">·</span>
+                <span className="rounded-full border border-[#3E3A39] bg-[#F6D27A] px-2 py-0.2 font-bold text-[#3E3A39]">
                   預計交通費 {formatCurrency(convertedTransportCost, displayCurrency)}
                 </span>
                 {tCurrency !== displayCurrency && (
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[10px] text-[#3E3A39]/60">
                     ({formatCurrency(tCost, tCurrency)})
                   </span>
                 )}
@@ -279,8 +291,8 @@ export function ActivityCard({
             )}
             {p2pUrl && (
               <>
-                <span className="text-slate-300">·</span>
-                <span className="inline-flex items-center gap-0.5 font-semibold text-blue-600 group-hover/route:underline">
+                <span className="text-[#3E3A39]/35">·</span>
+                <span className="inline-flex items-center gap-0.5 font-bold text-[#3E3A39] underline decoration-2 underline-offset-2">
                   點對點路線
                   <ExternalLink className="h-3 w-3" />
                 </span>
@@ -290,8 +302,8 @@ export function ActivityCard({
         );
 
         return (
-          <div className="my-1.5 flex items-center gap-2 pl-7 text-xs text-slate-500">
-            <div className="h-4 w-px bg-indigo-200" />
+          <div className="my-2 flex items-center gap-2 pl-6 sm:pl-7">
+            <div className="h-5 w-0 border-l-2 border-dotted border-[#3E3A39]/60" />
             {p2pUrl ? (
               <a
                 href={p2pUrl}
@@ -299,13 +311,13 @@ export function ActivityCard({
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
                 title={`在 Google Maps 開啟點對點路線：${item.title} → ${nextItem?.title || ''}`}
-                className="group/route inline-flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50/70 hover:text-slate-800"
+                className="inline-flex flex-wrap items-center gap-1.5 rounded-full border-2 border-[#3E3A39] bg-[#FFFCF6] px-2.5 py-1 text-[11px] transition hover:bg-[#A8D3E6]/50"
               >
-                {pillContent}
+                {pillInner}
               </a>
             ) : (
-              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-                {pillContent}
+              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border-2 border-[#3E3A39] bg-[#FFFCF6] px-2.5 py-1 text-[11px]">
+                {pillInner}
               </div>
             )}
           </div>

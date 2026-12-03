@@ -30,6 +30,7 @@ export interface CategoryMeta {
   id: ActivityCategory;
   label: string;
   badgeClass: string;
+  railColor: string;
   markerColor: string;
 }
 
@@ -37,38 +38,44 @@ export const CATEGORIES: Record<ActivityCategory, CategoryMeta> = {
   sightseeing: {
     id: 'sightseeing',
     label: '景點觀光',
-    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
-    markerColor: '#0284c7',
+    badgeClass: 'bg-[#A8D3E6] text-[#3E3A39] border-[#3E3A39]',
+    railColor: '#A8D3E6',
+    markerColor: '#4A96B8',
   },
   food: {
     id: 'food',
     label: '餐廳美食',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
-    markerColor: '#d97706',
+    badgeClass: 'bg-[#F6D27A] text-[#3E3A39] border-[#3E3A39]',
+    railColor: '#F6D27A',
+    markerColor: '#D49B27',
   },
   cafe: {
     id: 'cafe',
     label: '咖啡酒吧',
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
-    markerColor: '#e11d48',
+    badgeClass: 'bg-[#F2A497] text-[#3E3A39] border-[#3E3A39]',
+    railColor: '#F2A497',
+    markerColor: '#D96B59',
   },
   stay: {
     id: 'stay',
     label: '住宿 Villa',
-    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    markerColor: '#4f46e5',
+    badgeClass: 'bg-[#A8D3E6] text-[#3E3A39] border-[#3E3A39]',
+    railColor: '#A8D3E6',
+    markerColor: '#3D82A8',
   },
   transport: {
     id: 'transport',
     label: '航班接駁',
-    badgeClass: 'bg-slate-100 text-slate-700 border-slate-300',
-    markerColor: '#475569',
+    badgeClass: 'bg-[#B9DAA5] text-[#3E3A39] border-[#3E3A39]',
+    railColor: '#B9DAA5',
+    markerColor: '#6EA052',
   },
   relax: {
     id: 'relax',
     label: 'Spa 放空',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    markerColor: '#059669',
+    badgeClass: 'bg-[#B9DAA5] text-[#3E3A39] border-[#3E3A39]',
+    railColor: '#B9DAA5',
+    markerColor: '#5B9440',
   },
 };
 
@@ -77,16 +84,17 @@ export const CATEGORY_LIST: CategoryMeta[] = Object.values(CATEGORIES);
 export interface TransportMeta {
   id: TransportMode;
   label: string;
+  pillColorClass: string;
 }
 
 export const TRANSPORT_MODES: Record<TransportMode, TransportMeta> = {
-  walk: { id: 'walk', label: '步行' },
-  grab: { id: 'grab', label: 'Grab 叫車' },
-  private_car: { id: 'private_car', label: '私人包車' },
-  transit: { id: 'transit', label: '接駁車 / 大眾運輸' },
-  cruise: { id: 'cruise', label: '郵輪 / 船隻' },
-  flight: { id: 'flight', label: '飛機' },
-  none: { id: 'none', label: '當日結束 / 無須移動' },
+  walk: { id: 'walk', label: '步行', pillColorClass: 'bg-[#B9DAA5]' },
+  grab: { id: 'grab', label: 'Grab 叫車', pillColorClass: 'bg-[#F6D27A]' },
+  private_car: { id: 'private_car', label: '私人包車', pillColorClass: 'bg-[#A8D3E6]' },
+  transit: { id: 'transit', label: '接駁車', pillColorClass: 'bg-[#B9DAA5]' },
+  cruise: { id: 'cruise', label: '郵輪', pillColorClass: 'bg-[#A8D3E6]' },
+  flight: { id: 'flight', label: '飛機', pillColorClass: 'bg-[#F2A497]' },
+  none: { id: 'none', label: '當日結束', pillColorClass: 'bg-[#FFFCF6]' },
 };
 
 export const TRANSPORT_MODE_LIST: TransportMeta[] = Object.values(TRANSPORT_MODES);

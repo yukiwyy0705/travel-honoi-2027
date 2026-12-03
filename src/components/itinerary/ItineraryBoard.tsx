@@ -10,7 +10,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { Plus } from 'lucide-react';
+import { Layers, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { DayPlan, ItineraryItem, TripPlan } from '../../types/itinerary';
 import { formatDisplayDate } from '../../utils/timeline';
@@ -19,6 +19,7 @@ import { DayColumn } from './DayColumn';
 interface ItineraryBoardProps {
   trip: TripPlan;
   selectedDayId: string;
+  activeMapDayId: string;
   focusedItemId: string | null;
   onSelectDay: (dayId: string) => void;
   onAddDay: () => void;
@@ -34,6 +35,7 @@ interface ItineraryBoardProps {
 export function ItineraryBoard({
   trip,
   selectedDayId,
+  activeMapDayId,
   focusedItemId,
   onSelectDay,
   onAddDay,
@@ -46,6 +48,7 @@ export function ItineraryBoard({
   onFocusItemOnMap,
 }: ItineraryBoardProps) {
   const [activeItem, setActiveItem] = useState<ItineraryItem | null>(null);
+  const [showAllDaysList, setShowAllDaysList] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -76,49 +79,67 @@ export function ItineraryBoard({
     onMoveItem(String(active.id), String(over.id));
   };
 
-  const handleDayJump = (dayId: string) => {
-    onSelectDay(dayId);
-    const el = document.getElementById(`day-section-${dayId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  };
+  const visibleDays = showAllDaysList
+    ? trip.days
+    : trip.days.filter((d) => d.id === selectedDayId);
 
   return (
     <div className="space-y-4">
-      {/* 天數快速切換列（同時切換右側地圖顯示天數） */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {trip.days.map((day) => {
-            const isSelected = day.id === selectedDayId;
-            return (
-              <button
-                key={day.id}
-                type="button"
-                onClick={() => handleDayJump(day.id)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                  isSelected
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                Day {day.dayNumber}{' '}
-                <span className="font-normal opacity-80">
-                  {formatDisplayDate(day.date).split(' ')[0]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      {/* 上方日期切換列（點擊有彈跳效果，並可切換全部展開以跨日拖曳） */}
+      <div className="ehon-card bg-[#FFFCF6] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            {trip.days.map((day) => {
+              const isSelected = !showAllDaysList && day.id === selectedDayId;
+              return (
+                <button
+                  key={day.id}
+                  type="button"
+                  onClick={() => {
+                    setShowAllDaysList(false);
+                    onSelectDay(day.id);
+                  }}
+                  className={`shrink-0 rounded-2xl border-2 border-[#3E3A39] px-3 py-1.5 text-xs font-bold transition ${
+                    isSelected
+                      ? 'animate-pill-pop bg-[#F6D27A] text-[#3E3A39]'
+                      : 'bg-[#FFFFFF] text-[#3E3A39]/80 hover:bg-[#F6D27A]/40'
+                  }`}
+                >
+                  <div>Day {day.dayNumber}</div>
+                  <div className="text-[10px] font-normal text-[#3E3A39]/75">
+                    {formatDisplayDate(day.date).split(' ')[0]}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
 
-        <button
-          type="button"
-          onClick={onAddDay}
-          className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          新增天數
-        </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowAllDaysList((v) => !v)}
+              className={`ehon-btn inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#3E3A39] ${
+                showAllDaysList ? 'bg-[#A8D3E6]' : 'bg-[#FFFFFF] hover:bg-[#A8D3E6]/40'
+              }`}
+              title="展開全部天數以跨日拖曳景點"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              {showAllDaysList ? '返回單日' : '全部展開／跨日拖曳'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowAllDaysList(false);
+                onAddDay();
+              }}
+              className="ehon-btn inline-flex items-center gap-1 bg-[#B9DAA5] px-3 py-1.5 text-xs font-bold text-[#3E3A39] hover:bg-[#a6cf8e]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              新增天數
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* 拖曳時間軸清單 */}
@@ -129,12 +150,12 @@ export function ItineraryBoard({
         onDragEnd={handleDragEnd}
       >
         <div className="space-y-4">
-          {trip.days.map((day) => (
+          {visibleDays.map((day) => (
             <DayColumn
-              key={day.id}
+              key={`${day.id}-${showAllDaysList ? 'all' : 'single'}`}
               day={day}
               canDeleteDay={trip.days.length > 1}
-              isSelectedForMap={day.id === selectedDayId}
+              isSelectedForMap={day.id === activeMapDayId}
               displayCurrency={trip.displayCurrency}
               exchangeRatesToUSD={trip.exchangeRatesToUSD}
               focusedItemId={focusedItemId}
@@ -151,11 +172,11 @@ export function ItineraryBoard({
 
         <DragOverlay>
           {activeItem ? (
-            <div className="rounded-xl border-2 border-indigo-500 bg-white/95 p-3.5 shadow-xl backdrop-blur-xs">
-              <div className="text-xs font-bold text-indigo-600">
+            <div className="rounded-2xl border-[3px] border-[#3E3A39] bg-[#F6D27A] p-3.5">
+              <div className="text-xs font-bold text-[#3E3A39]">
                 {activeItem.startTime} – {activeItem.endTime}
               </div>
-              <div className="mt-1 text-sm font-bold text-slate-900">{activeItem.title}</div>
+              <div className="mt-1 text-sm font-bold text-[#3E3A39]">{activeItem.title}</div>
             </div>
           ) : null}
         </DragOverlay>

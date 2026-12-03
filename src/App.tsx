@@ -1,17 +1,39 @@
-import { CalendarDays, Map, Wallet } from 'lucide-react';
-import { useState } from 'react';
+import {
+  Calendar,
+  Download,
+  Printer,
+  RotateCcw,
+  Settings2,
+  Sparkles,
+  Trash2,
+  Upload,
+  Users,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { BudgetDashboard } from './components/budget/BudgetDashboard';
+import { ChecklistPanel } from './components/checklists/ChecklistPanel';
+import { HomeDashboard } from './components/home/HomeDashboard';
 import { ItineraryBoard } from './components/itinerary/ItineraryBoard';
-import { Navbar } from './components/layout/Navbar';
+import { Navbar, type AppTab } from './components/layout/Navbar';
 import { ItineraryMap } from './components/map/ItineraryMap';
 import { ActivityFormModal } from './components/modals/ActivityFormModal';
 import { CurrencySettingsModal } from './components/modals/CurrencySettingsModal';
 import { PrintView } from './components/print/PrintView';
 import { useItinerary } from './hooks/useItinerary';
-import type { ItineraryItem, ItineraryItemInput } from './types/itinerary';
-import { exportTripAsJson, parseImportedTripJson } from './utils/storage';
-
-type MobileTab = 'itinerary' | 'map' | 'budget';
+import type {
+  ChecklistCategory,
+  ChecklistItem,
+  ItineraryItem,
+  ItineraryItemInput,
+} from './types/itinerary';
+import {
+  exportTripAsJson,
+  loadChecklistsFromStorage,
+  loadReducedMotion,
+  parseImportedTripJson,
+  saveChecklistsToStorage,
+  saveReducedMotion,
+} from './utils/storage';
 
 export default function App() {
   const {
@@ -33,12 +55,26 @@ export default function App() {
     resetToBlankTrip,
   } = useItinerary();
 
+  const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [isPrintMode, setIsPrintMode] = useState(false);
   const [isAllDaysMapMode, setIsAllDaysMapMode] = useState(true);
-  const [mobileTab, setMobileTab] = useState<MobileTab>('itinerary');
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => loadReducedMotion());
+  const [checklists, setChecklists] = useState<ChecklistItem[]>(() => loadChecklistsFromStorage());
 
-  // 新增／編輯景點 Modal 狀態
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // 套用「減少動態效果」至 html 根屬性並寫入 LocalStorage
+  useEffect(() => {
+    document.documentElement.setAttribute('data-reduced-motion', reducedMotion ? 'true' : 'false');
+    saveReducedMotion(reducedMotion);
+  }, [reducedMotion]);
+
+  // 自動儲存待辦／出發前／行李清單
+  useEffect(() => {
+    saveChecklistsToStorage(checklists);
+  }, [checklists]);
+
   const [activityModalState, setActivityModalState] = useState<{
     isOpen: boolean;
     dayId: string;
@@ -58,30 +94,51 @@ export default function App() {
     }, 3000);
   };
 
-  const handleImportJson = (text: string) => {
-    const parsed = parseImportedTripJson(text);
-    if (!parsed) {
-      showToast('匯入失敗：JSON 格式不正確或缺少天數資料');
-      return;
-    }
-    importTrip(parsed);
-    showToast('已成功匯入行程並儲存至本機！');
+  const handleImportJsonFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const parsed = parseImportedTripJson(reader.result);
+        if (!parsed) {
+          showToast('匯入失敗：JSON 格式不正確或缺少天數資料');
+          return;
+        }
+        importTrip(parsed);
+        showToast('已成功匯入行程並儲存至本機！');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
-  const handleOpenAddModal = (dayId: string) => {
-    setActivityModalState({
-      isOpen: true,
-      dayId,
-      editingItem: null,
-    });
+  const handleToggleChecklist = (id: string) => {
+    setChecklists((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item))
+    );
   };
 
-  const handleOpenEditModal = (dayId: string, item: ItineraryItem) => {
-    setActivityModalState({
-      isOpen: true,
-      dayId,
-      editingItem: item,
-    });
+  const handleAddChecklist = (category: ChecklistCategory, text: string) => {
+    setChecklists((prev) => [
+      ...prev,
+      {
+        id: `${category}-${Date.now()}`,
+        category,
+        text,
+        checked: false,
+      },
+    ]);
+  };
+
+  const handleDeleteChecklist = (id: string) => {
+    setChecklists((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleFocusDay = (dayId: string) => {
+    setSelectedDayId(dayId);
+    setIsAllDaysMapMode(false);
+    setFocusedItemId(null);
   };
 
   const handleSaveActivity = (input: ItineraryItemInput) => {
@@ -94,12 +151,6 @@ export default function App() {
     }
   };
 
-  const handleFocusDay = (dayId: string) => {
-    setSelectedDayId(dayId);
-    setIsAllDaysMapMode(false);
-    setFocusedItemId(null);
-  };
-
   const activeModalDayNumber =
     trip.days.find((d) => d.id === activityModalState.dayId)?.dayNumber || 1;
 
@@ -108,121 +159,87 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[#FFFCF6] text-[#3E3A39]">
       <Navbar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
         trip={trip}
-        onUpdateMeta={updateTripMeta}
-        onOpenBudgetSettings={() => setIsBudgetModalOpen(true)}
-        onExportJson={() => {
-          exportTripAsJson(trip);
-          showToast('已下載 JSON 行程備份檔');
-        }}
-        onImportJson={handleImportJson}
-        onResetSample={() => {
-          resetToSampleTrip();
-          setIsAllDaysMapMode(true);
-          showToast('已還原 2027 河內 6 日範例行程');
-        }}
-        onResetBlank={() => {
-          resetToBlankTrip();
-          setIsAllDaysMapMode(false);
-          showToast('已建立全新空白行程');
-        }}
-        onEnterPrintMode={() => setIsPrintMode(true)}
+        onChangeCurrency={(currency) => updateTripMeta({ displayCurrency: currency })}
       />
 
-      {/* 手機版分頁切換器 */}
-      <div className="sticky top-[76px] z-20 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur-xs lg:hidden">
-        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1">
-          <button
-            type="button"
-            onClick={() => setMobileTab('itinerary')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
-              mobileTab === 'itinerary'
-                ? 'bg-white text-indigo-600 shadow-2xs'
-                : 'text-slate-600'
-            }`}
-          >
-            <CalendarDays className="h-3.5 w-3.5" />
-            行程列表
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab('map')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
-              mobileTab === 'map'
-                ? 'bg-white text-indigo-600 shadow-2xs'
-                : 'text-slate-600'
-            }`}
-          >
-            <Map className="h-3.5 w-3.5" />
-            互動地圖
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab('budget')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
-              mobileTab === 'budget'
-                ? 'bg-white text-indigo-600 shadow-2xs'
-                : 'text-slate-600'
-            }`}
-          >
-            <Wallet className="h-3.5 w-3.5" />
-            預算統計
-          </button>
-        </div>
-      </div>
-
-      <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">
-        {/* 預算看板（桌面恆常顯示；手機於 budget 分頁顯示） */}
-        <div className={mobileTab === 'budget' ? 'block' : 'hidden lg:block'}>
-          <BudgetDashboard
+      <main className="mx-auto max-w-[1380px] px-3.5 py-5 sm:px-6">
+        {/* 分頁 1：首頁（繪本插圖＋標題＋倒數＋航班＋住宿） */}
+        {activeTab === 'home' && (
+          <HomeDashboard
             trip={trip}
-            selectedDayId={isAllDaysMapMode ? '' : selectedDayId}
-            onSelectDay={handleFocusDay}
-            onOpenBudgetSettings={() => setIsBudgetModalOpen(true)}
+            checklists={checklists}
+            onGoToItinerary={() => {
+              setActiveTab('itinerary');
+              setIsAllDaysMapMode(false);
+            }}
+            onGoToChecklists={() => setActiveTab('checklists')}
+            onGoToBudget={() => setActiveTab('budget')}
           />
-        </div>
+        )}
 
-        {/* 雙欄主要工作區：左側行程拖曳時間軸 + 右側 Google Maps 路線地圖 */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          {/* 左側：多天數行程列表 */}
-          <div
-            className={`lg:col-span-7 ${
-              mobileTab === 'itinerary' ? 'block' : 'hidden lg:block'
-            }`}
-          >
-            <ItineraryBoard
-              trip={trip}
-              selectedDayId={isAllDaysMapMode ? '' : selectedDayId}
-              focusedItemId={focusedItemId}
-              onSelectDay={handleFocusDay}
-              onAddDay={() => {
-                addDay();
-                setIsAllDaysMapMode(false);
-              }}
-              onDeleteDay={deleteDay}
-              onUpdateDay={updateDay}
-              onAddItemClick={handleOpenAddModal}
-              onEditItemClick={handleOpenEditModal}
-              onDeleteItem={deleteItem}
-              onMoveItem={moveItem}
-              onFocusItemOnMap={(itemId) => {
-                setIsAllDaysMapMode(false);
-                setFocusedItemId(itemId);
-                if (window.innerWidth < 1024) {
-                  setMobileTab('map');
+        {/* 分頁 2：每日行程（上方日期切換彈跳＋繪本時間軸；桌面版右側同步顯示 Google Maps） */}
+        {activeTab === 'itinerary' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-7">
+              <ItineraryBoard
+                trip={trip}
+                selectedDayId={selectedDayId}
+                activeMapDayId={isAllDaysMapMode ? '' : selectedDayId}
+                focusedItemId={focusedItemId}
+                onSelectDay={handleFocusDay}
+                onAddDay={() => {
+                  addDay();
+                  setIsAllDaysMapMode(false);
+                }}
+                onDeleteDay={deleteDay}
+                onUpdateDay={updateDay}
+                onAddItemClick={(dayId) =>
+                  setActivityModalState({ isOpen: true, dayId, editingItem: null })
                 }
-              }}
-            />
-          </div>
+                onEditItemClick={(dayId, item) =>
+                  setActivityModalState({ isOpen: true, dayId, editingItem: item })
+                }
+                onDeleteItem={deleteItem}
+                onMoveItem={moveItem}
+                onFocusItemOnMap={(itemId) => {
+                  setIsAllDaysMapMode(false);
+                  setFocusedItemId(itemId);
+                  if (window.innerWidth < 1024) {
+                    setActiveTab('map');
+                  }
+                }}
+              />
+            </div>
 
-          {/* 右側：Google Maps 路線地圖（桌面版固定懸浮） */}
-          <aside
-            className={`lg:sticky lg:top-24 lg:col-span-5 lg:h-[calc(100vh-7.5rem)] ${
-              mobileTab === 'map' ? 'block h-[72vh]' : 'hidden lg:block'
-            }`}
-          >
+            <aside className="hidden lg:sticky lg:top-32 lg:col-span-5 lg:block lg:h-[calc(100vh-9.5rem)]">
+              <ItineraryMap
+                days={trip.days}
+                selectedDayId={selectedDayId}
+                isAllDaysMode={isAllDaysMapMode}
+                focusedItemId={focusedItemId}
+                onToggleAllDays={(val) => {
+                  setIsAllDaysMapMode(val);
+                  if (val) setFocusedItemId(null);
+                }}
+                onSelectDay={(id) => {
+                  setSelectedDayId(id);
+                  setIsAllDaysMapMode(false);
+                  setFocusedItemId(null);
+                }}
+                onSelectItem={(itemId) => setFocusedItemId(itemId)}
+              />
+            </aside>
+          </div>
+        )}
+
+        {/* 分頁 3：互動 Google Maps 行程路線 */}
+        {activeTab === 'map' && (
+          <div className="h-[76vh] min-h-[480px]">
             <ItineraryMap
               days={trip.days}
               selectedDayId={selectedDayId}
@@ -239,8 +256,188 @@ export default function App() {
               }}
               onSelectItem={(itemId) => setFocusedItemId(itemId)}
             />
-          </aside>
-        </div>
+          </div>
+        )}
+
+        {/* 分頁 4：待辦／出發前／行李清單 */}
+        {activeTab === 'checklists' && (
+          <ChecklistPanel
+            items={checklists}
+            onToggle={handleToggleChecklist}
+            onAdd={handleAddChecklist}
+            onDelete={handleDeleteChecklist}
+          />
+        )}
+
+        {/* 分頁 5：多幣別即時預算統計看板 */}
+        {activeTab === 'budget' && (
+          <BudgetDashboard
+            trip={trip}
+            selectedDayId={isAllDaysMapMode ? '' : selectedDayId}
+            onSelectDay={(id) => {
+              handleFocusDay(id);
+              setActiveTab('itinerary');
+            }}
+            onOpenBudgetSettings={() => setIsBudgetModalOpen(true)}
+          />
+        )}
+
+        {/* 分頁 6：工具與設定（旅程資訊、減少動態效果、JSON 備份、列印模式） */}
+        {activeTab === 'tools' && (
+          <div className="mx-auto max-w-2xl space-y-5">
+            {/* 旅程基本資訊 */}
+            <section className="ehon-card bg-[#FFFCF6] p-5">
+              <h2 className="text-base font-bold text-[#3E3A39]">旅程基本資訊</h2>
+              <div className="mt-3 space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#3E3A39]">旅程名稱</label>
+                  <input
+                    type="text"
+                    value={trip.name}
+                    onChange={(e) => updateTripMeta({ name: e.target.value })}
+                    className="w-full rounded-2xl border-2 border-[#3E3A39] bg-[#FFFFFF] px-3 py-2 text-sm font-bold text-[#3E3A39] focus:outline-none"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-1 flex items-center gap-1 text-xs font-bold text-[#3E3A39]">
+                      <Calendar className="h-3.5 w-3.5" /> 出發日期
+                    </span>
+                    <input
+                      type="date"
+                      value={trip.startDate}
+                      onChange={(e) => updateTripMeta({ startDate: e.target.value })}
+                      className="w-full rounded-2xl border-2 border-[#3E3A39] bg-[#FFFFFF] px-3 py-2 text-sm font-bold text-[#3E3A39] focus:outline-none"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 flex items-center gap-1 text-xs font-bold text-[#3E3A39]">
+                      <Users className="h-3.5 w-3.5" /> 同行人數
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={trip.travelersCount}
+                      onChange={(e) =>
+                        updateTripMeta({
+                          travelersCount: Math.max(1, Number(e.target.value) || 1),
+                        })
+                      }
+                      className="w-full rounded-2xl border-2 border-[#3E3A39] bg-[#FFFFFF] px-3 py-2 text-sm font-bold text-[#3E3A39] focus:outline-none"
+                    />
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            {/* 減少動態效果設定 */}
+            <section className="ehon-card bg-[#FFFCF6] p-5">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-start gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border-2 border-[#3E3A39] bg-[#A8D3E6] text-[#3E3A39]">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-bold text-[#3E3A39]">減少動態效果</h2>
+                    <p className="text-xs text-[#3E3A39]/75">
+                      開啟後會停止首頁插圖浮動與切換日期時的彈跳動畫（亦自動支援系統設定）。
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={reducedMotion}
+                  onClick={() => setReducedMotion((v) => !v)}
+                  className={`relative h-8 w-14 shrink-0 rounded-full border-2 border-[#3E3A39] transition ${
+                    reducedMotion ? 'bg-[#B9DAA5]' : 'bg-[#FFFFFF]'
+                  }`}
+                >
+                  <span
+                    className={`block h-6 w-6 rounded-full border-2 border-[#3E3A39] bg-[#F6D27A] transition-transform ${
+                      reducedMotion ? 'translate-x-6' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+            </section>
+
+            {/* 匯出、匯入、列印與重設 */}
+            <section className="ehon-card bg-[#FFFCF6] p-5">
+              <h2 className="text-base font-bold text-[#3E3A39]">資料備份、匯率與列印</h2>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportJsonFile}
+                className="hidden"
+              />
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setIsBudgetModalOpen(true)}
+                  className="ehon-btn inline-flex items-center justify-center gap-2 bg-[#F6D27A] px-4 py-2.5 text-xs font-bold text-[#3E3A39]"
+                >
+                  <Settings2 className="h-4 w-4" />
+                  預算上限與匯率設定
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPrintMode(true)}
+                  className="ehon-btn inline-flex items-center justify-center gap-2 bg-[#A8D3E6] px-4 py-2.5 text-xs font-bold text-[#3E3A39]"
+                >
+                  <Printer className="h-4 w-4" />
+                  列印友善檢視模式 (A4)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    exportTripAsJson(trip);
+                    showToast('已下載 JSON 行程備份檔');
+                  }}
+                  className="ehon-btn inline-flex items-center justify-center gap-2 bg-[#FFFFFF] px-4 py-2.5 text-xs font-bold text-[#3E3A39] hover:bg-[#B9DAA5]"
+                >
+                  <Download className="h-4 w-4" />
+                  匯出 JSON 備份
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="ehon-btn inline-flex items-center justify-center gap-2 bg-[#FFFFFF] px-4 py-2.5 text-xs font-bold text-[#3E3A39] hover:bg-[#B9DAA5]"
+                >
+                  <Upload className="h-4 w-4" />
+                  匯入 JSON 還原
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetToSampleTrip();
+                    setIsAllDaysMapMode(true);
+                    showToast('已還原 2027 河內 6 日範例行程');
+                  }}
+                  className="ehon-btn inline-flex items-center justify-center gap-2 bg-[#FFFFFF] px-4 py-2.5 text-xs font-bold text-[#3E3A39] hover:bg-[#F6D27A]"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  還原 2027 河內範例
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetToBlankTrip();
+                    setIsAllDaysMapMode(false);
+                    showToast('已建立全新空白行程');
+                  }}
+                  className="ehon-btn inline-flex items-center justify-center gap-2 bg-[#F2A497] px-4 py-2.5 text-xs font-bold text-[#3E3A39]"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  清空建立空白行程
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
       </main>
 
       {/* Modals */}
@@ -265,9 +462,9 @@ export default function App() {
         }}
       />
 
-      {/* 輕量提示氣泡 */}
+      {/* 繪本風提示氣泡 */}
       {toastMessage && (
-        <div className="fixed right-5 bottom-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
+        <div className="fixed right-5 bottom-5 z-50 rounded-full border-[3px] border-[#3E3A39] bg-[#F6D27A] px-4 py-2 text-xs font-bold text-[#3E3A39]">
           {toastMessage}
         </div>
       )}

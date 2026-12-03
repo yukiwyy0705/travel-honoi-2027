@@ -45,7 +45,47 @@ export interface ItineraryItem {
   coordinates?: Coordinates;
   mapUrl?: string;
   thumbnailUrl?: string;
+  isMustVisit?: boolean;
   notes: string;
+}
+
+export type ChecklistCategory = 'todo' | 'pretrip' | 'packing';
+
+export interface ChecklistItem {
+  id: string;
+  category: ChecklistCategory;
+  text: string;
+  note?: string;
+  checked: boolean;
+}
+
+export interface FlightLeg {
+  id: string;
+  direction: 'outbound' | 'inbound';
+  label: string;
+  dateText: string;
+  flightNo: string;
+  airline: string;
+  departTime: string;
+  departCode: string;
+  departAirport: string;
+  arriveTime: string;
+  arriveCode: string;
+  arriveAirport: string;
+  durationText: string;
+  note: string;
+}
+
+export interface AccommodationInfo {
+  id: string;
+  nightsLabel: string;
+  dates: string;
+  name: string;
+  area: string;
+  roomType: string;
+  notes: string;
+  mapUrl: string;
+  accentColor: 'yellow' | 'sky' | 'green' | 'coral';
 }
 
 /** 單日行程容器 */

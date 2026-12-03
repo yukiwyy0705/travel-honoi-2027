@@ -48,96 +48,89 @@ export function BudgetDashboard({
   const transportPct = totalSpent > 0 ? Math.round((totalTransportCost / totalSpent) * 100) : 0;
 
   return (
-    <section className="no-print rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
+    <section className="no-print ehon-card bg-[#FFFCF6] p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-2xl border-2 border-[#3E3A39] bg-[#F6D27A] text-[#3E3A39]">
             <Coins className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-slate-900">即時預算統計看板</h2>
-            <p className="text-xs text-slate-500">
-              自動依目前匯率換算為 <span className="font-semibold text-indigo-600">{displayCurrency}</span>
+            <h2 className="text-base font-bold text-[#3E3A39]">即時預算統計看板</h2>
+            <p className="text-xs text-[#3E3A39]/75">
+              自動依目前匯率換算為 <span className="font-bold text-[#3E3A39]">{displayCurrency}</span>
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onOpenBudgetSettings}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+          className="ehon-btn inline-flex items-center gap-1.5 bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold text-[#3E3A39] hover:bg-[#F6D27A]"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           調整預算與匯率
         </button>
       </div>
 
-      {/* 三張核心統計卡片 */}
+      {/* 三張平塗粗框統計卡片 */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {/* 總花費 */}
-        <div className="rounded-xl border border-slate-100 bg-gradient-to-br from-slate-50 to-white p-3.5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="rounded-2xl border-[3px] border-[#3E3A39] bg-[#FFFFFF] p-4">
+          <div className="flex items-center justify-between text-xs font-bold text-[#3E3A39]/75">
             <span>整趟旅程預估總花費</span>
-            <TrendingUp className="h-3.5 w-3.5 text-indigo-500" />
+            <TrendingUp className="h-4 w-4 text-[#3E3A39]" />
           </div>
-          <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900">
+          <div className="mt-1.5 text-2xl font-bold tabular-nums text-[#3E3A39]">
             {formatCurrency(totalSpent, displayCurrency)}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="mt-1 text-xs text-[#3E3A39]/75">
             共 {trip.days.length} 天 /{' '}
             {trip.days.reduce((acc, d) => acc + d.items.length, 0)} 個項目
             {totalTransportCost > 0 && (
-              <span className="ml-1 font-medium text-teal-700">
-                （含交通 {formatCurrency(totalTransportCost, displayCurrency)}）
+              <span className="ml-1 inline-block rounded-full border border-[#3E3A39] bg-[#B9DAA5] px-1.5 py-0.2 text-[11px] font-bold text-[#3E3A39]">
+                含交通 {formatCurrency(totalTransportCost, displayCurrency)}
               </span>
             )}
           </div>
         </div>
 
-        {/* 人均花費 */}
-        <div className="rounded-xl border border-slate-100 bg-gradient-to-br from-cyan-50/40 to-white p-3.5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="rounded-2xl border-[3px] border-[#3E3A39] bg-[#A8D3E6]/45 p-4">
+          <div className="flex items-center justify-between text-xs font-bold text-[#3E3A39]/80">
             <span>平均每人花費（{travelersCount} 人）</span>
-            <Users className="h-3.5 w-3.5 text-cyan-600" />
+            <Users className="h-4 w-4 text-[#3E3A39]" />
           </div>
-          <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-cyan-700">
+          <div className="mt-1.5 text-2xl font-bold tabular-nums text-[#3E3A39]">
             {formatCurrency(perPersonSpent, displayCurrency)}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="mt-1 text-xs text-[#3E3A39]/75">
             總預算上限人均：
             {formatCurrency(convertedBudgetLimit / Math.max(1, travelersCount), displayCurrency)}
           </div>
         </div>
 
-        {/* 預算進度 */}
-        <div className="rounded-xl border border-slate-100 bg-gradient-to-br from-indigo-50/40 to-white p-3.5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="rounded-2xl border-[3px] border-[#3E3A39] bg-[#F6D27A]/40 p-4">
+          <div className="flex items-center justify-between text-xs font-bold text-[#3E3A39]/80">
             <span>總預算使用率</span>
             {isOverBudget ? (
-              <AlertTriangle className="h-3.5 w-3.5 text-rose-500" />
+              <AlertTriangle className="h-4 w-4 text-[#3E3A39]" />
             ) : (
-              <PiggyBank className="h-3.5 w-3.5 text-emerald-600" />
+              <PiggyBank className="h-4 w-4 text-[#3E3A39]" />
             )}
           </div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span
-              className={`text-2xl font-extrabold tracking-tight ${
-                isOverBudget ? 'text-rose-600' : 'text-emerald-700'
-              }`}
-            >
+            <span className="text-2xl font-bold tabular-nums text-[#3E3A39]">
               {usageRatio.toFixed(0)}%
             </span>
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-xs font-bold text-[#3E3A39]/75">
               上限 {formatCurrency(convertedBudgetLimit, displayCurrency)}
             </span>
           </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+          <div className="mt-2 h-3 w-full overflow-hidden rounded-full border-2 border-[#3E3A39] bg-[#FFFFFF]">
             <div
-              className={`h-full rounded-full transition-all duration-300 ${
+              className={`h-full transition-all duration-300 ${
                 isOverBudget
-                  ? 'bg-rose-500'
+                  ? 'bg-[#F2A497]'
                   : usageRatio > 85
-                  ? 'bg-amber-500'
-                  : 'bg-emerald-500'
+                  ? 'bg-[#F6D27A]'
+                  : 'bg-[#B9DAA5]'
               }`}
               style={{ width: `${Math.min(usageRatio, 100)}%` }}
             />
@@ -145,39 +138,35 @@ export function BudgetDashboard({
         </div>
       </div>
 
-      {/* 每日花費長條圖（點擊可切換選中天數連動地圖） + 分類標籤 */}
-      <div className="mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-3.5 lg:grid-cols-12">
+      {/* 每日花費分佈 + 分類花費佔比 */}
+      <div className="mt-4 grid grid-cols-1 gap-4 border-t-2 border-dashed border-[#3E3A39]/25 pt-4 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-600">
-            <span>每日花費分佈（點擊柱狀可定位該日地圖路線）</span>
+          <div className="mb-2 text-xs font-bold text-[#3E3A39]">
+            每日花費分佈（點擊柱狀可切換該日行程與地圖）
           </div>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {dailyTotals.map(({ day, total }) => {
-              const heightPct = Math.max(8, Math.round((total / maxDailyTotal) * 100));
+              const heightPct = Math.max(12, Math.round((total / maxDailyTotal) * 100));
               const isSelected = day.id === selectedDayId;
               return (
                 <button
                   key={day.id}
                   type="button"
                   onClick={() => onSelectDay(day.id)}
-                  className={`group flex flex-col justify-end rounded-xl border p-2 text-left transition ${
-                    isSelected
-                      ? 'border-indigo-400 bg-indigo-50/70 ring-1 ring-indigo-300'
-                      : 'border-slate-100 bg-slate-50/70 hover:border-slate-300 hover:bg-slate-100/70'
+                  className={`flex flex-col justify-end rounded-2xl border-2 border-[#3E3A39] p-2 text-left transition ${
+                    isSelected ? 'bg-[#F6D27A]' : 'bg-[#FFFFFF] hover:bg-[#F6D27A]/40'
                   }`}
                 >
                   <div className="mb-1.5 flex h-10 w-full items-end">
                     <div
-                      className={`w-full rounded-md transition-all ${
-                        isSelected
-                          ? 'bg-indigo-600'
-                          : 'bg-indigo-300/80 group-hover:bg-indigo-400'
+                      className={`w-full rounded-md border-2 border-[#3E3A39] transition-all ${
+                        isSelected ? 'bg-[#F2A497]' : 'bg-[#A8D3E6]'
                       }`}
                       style={{ height: `${heightPct}%` }}
                     />
                   </div>
-                  <div className="text-[11px] font-bold text-slate-700">Day {day.dayNumber}</div>
-                  <div className="truncate text-[11px] font-semibold text-indigo-700">
+                  <div className="text-[11px] font-bold text-[#3E3A39]">Day {day.dayNumber}</div>
+                  <div className="truncate text-[11px] font-bold text-[#3E3A39]/80">
                     {formatCurrency(total, displayCurrency)}
                   </div>
                 </button>
@@ -187,7 +176,7 @@ export function BudgetDashboard({
         </div>
 
         <div className="lg:col-span-5">
-          <div className="mb-2 text-xs font-semibold text-slate-600">分類花費佔比</div>
+          <div className="mb-2 text-xs font-bold text-[#3E3A39]">分類花費佔比</div>
           <div className="flex flex-wrap gap-1.5">
             {CATEGORY_LIST.map((cat) => {
               const amount = categoryTotals[cat.id];
@@ -196,17 +185,17 @@ export function BudgetDashboard({
               return (
                 <div
                   key={cat.id}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${CATEGORIES[cat.id].badgeClass}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border-2 px-2.5 py-1 text-xs ${CATEGORIES[cat.id].badgeClass}`}
                 >
-                  <span className="font-semibold">{cat.label}</span>
+                  <span className="font-bold">{cat.label}</span>
                   <span className="font-bold">{formatCurrency(amount, displayCurrency)}</span>
                   <span className="opacity-75">({pct}%)</span>
                 </div>
               );
             })}
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs text-teal-700">
+            <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#3E3A39] bg-[#F2A497] px-2.5 py-1 text-xs text-[#3E3A39]">
               <Car className="h-3.5 w-3.5 shrink-0" />
-              <span className="font-semibold">預計交通費用</span>
+              <span className="font-bold">預計交通費用</span>
               <span className="font-bold">
                 {formatCurrency(totalTransportCost, displayCurrency)}
               </span>

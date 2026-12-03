@@ -1,9 +1,50 @@
 @import "tailwindcss";
 
+:root {
+  --ehon-bg: #FFFCF6;
+  --ehon-ink: #3E3A39;
+  --ehon-coral: #F2A497;
+  --ehon-yellow: #F6D27A;
+  --ehon-sky: #A8D3E6;
+  --ehon-green: #B9DAA5;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    font-family: 'Huninn', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+    background-color: #FFFCF6;
+    color: #3E3A39;
   }
+
+  body {
+    font-family: 'Huninn', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+    background-color: #FFFCF6;
+    color: #3E3A39;
+  }
+}
+
+/* 日系繪本風元件基礎樣式：和紙白底、3px 墨灰粗框、大圓角、純平塗無漸層 */
+.ehon-card {
+  background-color: #FFFCF6;
+  border: 3px solid #3E3A39;
+  border-radius: 24px;
+}
+
+.ehon-card-soft {
+  background-color: #FFFFFF;
+  border: 3px solid #3E3A39;
+  border-radius: 22px;
+}
+
+.ehon-btn {
+  border: 2.5px solid #3E3A39;
+  border-radius: 9999px;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease;
+}
+
+.ehon-btn:active {
+  transform: scale(0.95);
 }
 
 /* 確保 Leaflet 圖磚不受 Tailwind img max-width: 100% 影響 */
@@ -16,10 +57,133 @@
   border: none;
 }
 
+/* 繪本插圖輕柔動畫 */
+@keyframes ehon-cloud-drift {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(7px);
+  }
+}
+
+@keyframes ehon-plane-bob {
+  0%, 100% {
+    transform: translate(0px, 0px) rotate(-2deg);
+  }
+  50% {
+    transform: translate(6px, -4px) rotate(1deg);
+  }
+}
+
+@keyframes ehon-boat-rock {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(1.5deg);
+  }
+}
+
+@keyframes ehon-train-glide {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(-10px);
+  }
+}
+
+@keyframes ehon-day-bounce {
+  0% {
+    transform: scale(0.96) translateY(6px);
+    opacity: 0.7;
+  }
+  60% {
+    transform: scale(1.015) translateY(-3px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes ehon-pill-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-ehon-cloud {
+  animation: ehon-cloud-drift 6.5s ease-in-out infinite;
+}
+
+.animate-ehon-cloud-slow {
+  animation: ehon-cloud-drift 8.5s ease-in-out infinite reverse;
+}
+
+.animate-ehon-plane {
+  animation: ehon-plane-bob 4.2s ease-in-out infinite;
+}
+
+.animate-ehon-boat {
+  animation: ehon-boat-rock 3.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-ehon-train {
+  animation: ehon-train-glide 5.5s ease-in-out infinite;
+}
+
+.animate-day-bounce {
+  animation: ehon-day-bounce 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.animate-pill-pop {
+  animation: ehon-pill-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 完整支援「減少動態效果」（系統設定或應用程式內手動開啟） */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-ehon-cloud,
+  .animate-ehon-cloud-slow,
+  .animate-ehon-plane,
+  .animate-ehon-boat,
+  .animate-ehon-train,
+  .animate-day-bounce,
+  .animate-pill-pop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+html[data-reduced-motion="true"] {
+  scroll-behavior: auto;
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
 @media print {
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #3E3A39 !important;
   }
   .no-print {
     display: none !important;

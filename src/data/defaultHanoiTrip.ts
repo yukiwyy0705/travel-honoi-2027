@@ -1,5 +1,12 @@
 import { DEFAULT_EXCHANGE_RATES_TO_USD } from '../constants/currencies';
-import type { DayPlan, ItineraryItem, TripPlan } from '../types/itinerary';
+import type {
+  AccommodationInfo,
+  ChecklistItem,
+  DayPlan,
+  FlightLeg,
+  ItineraryItem,
+  TripPlan,
+} from '../types/itinerary';
 import { buildGoogleMapsUrl } from '../utils/geocoding';
 import { recalculateDayTimeline, recalculateTripDates } from '../utils/timeline';
 
@@ -76,13 +83,206 @@ const ITEM_PHOTO_MAP: Record<string, string> = {
   'd6-3': PHOTO_URLS.noiBaiAirport,
 };
 
+const MUST_VISIT_IDS = new Set([
+  'd1-3',
+  'd1-4',
+  'd1-5',
+  'd1-6',
+  'd1-7',
+  'd2-2',
+  'd2-3',
+  'd2-6',
+  'd2-7',
+  'd3-2',
+  'd3-3',
+  'd4-3',
+  'd4-4',
+]);
+
 function makeItem(partial: Omit<ItineraryItem, 'endTime'>): ItineraryItem {
   return {
     ...partial,
     thumbnailUrl: partial.thumbnailUrl ?? ITEM_PHOTO_MAP[partial.id],
+    isMustVisit: partial.isMustVisit ?? MUST_VISIT_IDS.has(partial.id),
     endTime: partial.startTime,
   };
 }
+
+export const DEFAULT_FLIGHTS: FlightLeg[] = [
+  {
+    id: 'flight-outbound',
+    direction: 'outbound',
+    label: '去程',
+    dateText: '2027/03/24 (三)',
+    flightNo: 'UO540',
+    airline: 'HK Express 香港快運',
+    departTime: '07:35',
+    departCode: 'HKG',
+    departAirport: '香港國際機場 T1',
+    arriveTime: '08:50',
+    arriveCode: 'HAN',
+    arriveAirport: '河內內排國際機場 T2',
+    durationText: '2h 15m',
+    note: '建議 05:30 到機場辦理登機，已預留 20kg 寄艙行李額度。',
+  },
+  {
+    id: 'flight-inbound',
+    direction: 'inbound',
+    label: '回程',
+    dateText: '2027/03/29 (一)',
+    flightNo: 'UO541',
+    airline: 'HK Express 香港快運',
+    departTime: '09:35',
+    departCode: 'HAN',
+    departAirport: '河內內排國際機場 T2',
+    arriveTime: '12:40',
+    arriveCode: 'HKG',
+    arriveAirport: '香港國際機場 T1',
+    durationText: '2h 05m',
+    note: 'Day 6 從朔山 Villa 出發只需 25 分鐘即可抵達機場，完全唔使趕！',
+  },
+];
+
+export const DEFAULT_ACCOMMODATIONS: AccommodationInfo[] = [
+  {
+    id: 'stay-westlake',
+    nightsLabel: '第 1–2 晚（2 晚）',
+    dates: '03/24 (三) — 03/26 (五)',
+    name: '河內西湖區 5 星 2 房湖景套房',
+    area: '西湖區 Tây Hồ（推薦 Fraser Suites / Somerset）',
+    roomType: '兩房湖景套房（2 女 1 男各有獨立睡房與寬敞客廳）',
+    notes: '03/24 早上 10:20 可先寄放行李；03/26 早上 08:15 郵輪專車於大堂接送。',
+    mapUrl: buildGoogleMapsUrl(undefined, 'Fraser Suites Hanoi, 51 Xuân Diệu, Tây Hồ, Hà Nội'),
+    accentColor: 'sky',
+  },
+  {
+    id: 'stay-halong',
+    nightsLabel: '第 3 晚（1 晚）',
+    dates: '03/26 (五) — 03/27 (六)',
+    name: '下龍灣 5 星頂級過夜郵輪',
+    area: '團洲碼頭登船 → 蘭夏灣／下龍灣海域',
+    roomType: '2 間海景露台房（推薦 Stellar of the Seas / Ambassador）',
+    notes: '一價全包：河內來回接送、早午晚海鮮全餐、獨木舟、日落派對與晨間太極。',
+    mapUrl: buildGoogleMapsUrl(undefined, 'Tuần Châu International Marina, Hạ Long, Quảng Ninh'),
+    accentColor: 'yellow',
+  },
+  {
+    id: 'stay-socson',
+    nightsLabel: '第 4–5 晚（2 晚）',
+    dates: '03/27 (六) — 03/29 (一)',
+    name: '朔山松林獨棟 2 房私家泳池 Villa',
+    area: '朔山 Minh Phú 松林區（離機場僅 25 分鐘）',
+    roomType: '獨棟 2 房私家泳池 Villa（推薦 Moon Villa / Scent Home）',
+    notes: '附設庭園炭火海鮮 BBQ 區與私家泳池，Day 5 全日慢活放空，Day 6 早上輕鬆赴機場。',
+    mapUrl: buildGoogleMapsUrl(undefined, 'Moon Villa Sóc Sơn, Minh Phú, Sóc Sơn, Hà Nội'),
+    accentColor: 'green',
+  },
+];
+
+export const DEFAULT_CHECKLISTS: ChecklistItem[] = [
+  // 待辦清單
+  {
+    id: 'todo-1',
+    category: 'todo',
+    text: '預訂米芝蓮一星 Tầm Vị 晚餐（建議提早 2–4 星期）',
+    note: 'Day 2 19:00 · 3 人訂位',
+    checked: false,
+  },
+  {
+    id: 'todo-2',
+    category: 'todo',
+    text: '預訂下龍灣 5 星郵輪（2 間海景露台房）',
+    note: '確認包含 03/26 早上西湖酒店接送',
+    checked: false,
+  },
+  {
+    id: 'todo-3',
+    category: 'todo',
+    text: '預訂朔山 2 房私家泳池 Villa 及庭園 BBQ 套餐',
+    note: '03/27–03/29 共 2 晚',
+    checked: false,
+  },
+  {
+    id: 'todo-4',
+    category: 'todo',
+    text: '預約下龍灣碼頭直送朔山 Villa 的私人包車',
+    note: '03/27 11:00 團洲碼頭上車，免返市區折騰',
+    checked: false,
+  },
+  // 出發前清單
+  {
+    id: 'pre-1',
+    category: 'pretrip',
+    text: '申請越南電子簽證 E-Visa（US$25 / 人）並列印紙本',
+    note: '香港特區護照及 BNO 均須提前 2–3 星期申請',
+    checked: false,
+  },
+  {
+    id: 'pre-2',
+    category: 'pretrip',
+    text: '下載 Grab App 並預先綁定香港信用卡',
+    note: '河內叫車極方便又透明，免議價',
+    checked: false,
+  },
+  {
+    id: 'pre-3',
+    category: 'pretrip',
+    text: '購買越南 6 日無限數據 eSIM / 上網卡',
+    note: '下龍灣海上訊號以 Viettel 電訊商最穩',
+    checked: false,
+  },
+  {
+    id: 'pre-4',
+    category: 'pretrip',
+    text: '準備港幣／美金大鈔（抵河內河中街金舖換越南盾）',
+    note: '1 HKD ≈ 3,250 VND，帶少量零錢方便付小費',
+    checked: false,
+  },
+  {
+    id: 'pre-5',
+    category: 'pretrip',
+    text: '購買 6 日旅遊保險並記下緊急聯絡電話',
+    note: '確認涵蓋水上活動（獨木舟）及航班延誤',
+    checked: false,
+  },
+  // 行李清單
+  {
+    id: 'pack-1',
+    category: 'packing',
+    text: '護照正本（有效期 6 個月以上）＋紙本電子簽證',
+    checked: false,
+  },
+  {
+    id: 'pack-2',
+    category: 'packing',
+    text: '薄風褸／針織外套（3 月底北越 19–25°C，郵輪甲板與山區微涼）',
+    checked: false,
+  },
+  {
+    id: 'pack-3',
+    category: 'packing',
+    text: '泳衣、太陽眼鏡、防曬霜（下龍灣獨木舟＋朔山 Villa 泳池）',
+    checked: false,
+  },
+  {
+    id: 'pack-4',
+    category: 'packing',
+    text: '防蚊液／止痕膏（朔山松林區必備）',
+    checked: false,
+  },
+  {
+    id: 'pack-5',
+    category: 'packing',
+    text: '好行波鞋、摺疊雨傘（3 月偶有毛毛春雨）',
+    checked: false,
+  },
+  {
+    id: 'pack-6',
+    category: 'packing',
+    text: '萬用轉插頭（越南兩腳圓/扁插）、行動電源、腸胃藥',
+    checked: false,
+  },
+];
 
 function placeUrl(placeName: string): string {
   return buildGoogleMapsUrl(undefined, placeName);

@@ -1,10 +1,12 @@
 import { DEFAULT_EXCHANGE_RATES_TO_USD } from '../constants/currencies';
-import { createDefaultHanoiTrip } from '../data/defaultHanoiTrip';
-import type { TripPlan } from '../types/itinerary';
+import { createDefaultHanoiTrip, DEFAULT_CHECKLISTS } from '../data/defaultHanoiTrip';
+import type { ChecklistItem, TripPlan } from '../types/itinerary';
 import { buildGoogleMapsUrl, isCoordinateOnlyMapUrl } from './geocoding';
 import { recalculateDayTimeline, recalculateTripDates } from './timeline';
 
 const STORAGE_KEY = 'travel_planner_hanoi_2027_v1';
+const CHECKLIST_STORAGE_KEY = 'travel_planner_hanoi_2027_checklists_v1';
+const REDUCED_MOTION_KEY = 'travel_planner_reduced_motion_v1';
 
 /** 驗證並正規化載入的 TripPlan，確保時間軸與匯率欄位完整 */
 export function normalizeTripPlan(raw: unknown): TripPlan | null {
@@ -67,8 +69,16 @@ export function loadTripFromStorage(): TripPlan {
     const needsThumbnailBackfill =
       normalized.id === 'trip-hanoi-2027' &&
       normalized.days.some((d) => d.items.some((i) => !i.thumbnailUrl));
+    const needsMustVisitBackfill =
+      normalized.id === 'trip-hanoi-2027' &&
+      !normalized.days.some((d) => d.items.some((i) => i.isMustVisit !== undefined));
 
-    if (needsTransportBackfill || needsMapUrlUpgrade || needsThumbnailBackfill) {
+    if (
+      needsTransportBackfill ||
+      needsMapUrlUpgrade ||
+      needsThumbnailBackfill ||
+      needsMustVisitBackfill
+    ) {
       return {
         ...normalized,
         days: normalized.days.map((day) => ({
@@ -105,6 +115,13 @@ export function loadTripFromStorage(): TripPlan {
               nextItem = {
                 ...nextItem,
                 thumbnailUrl: ref.thumbnailUrl,
+              };
+            }
+
+            if (needsMustVisitBackfill && ref && ref.isMustVisit !== undefined) {
+              nextItem = {
+                ...nextItem,
+                isMustVisit: ref.isMustVisit,
               };
             }
 
@@ -147,5 +164,44 @@ export function parseImportedTripJson(text: string): TripPlan | null {
     return normalizeTripPlan(parsed);
   } catch {
     return null;
+  }
+}
+
+export function loadChecklistsFromStorage(): ChecklistItem[] {
+  try {
+    const raw = localStorage.getItem(CHECKLIST_STORAGE_KEY);
+    if (!raw) return DEFAULT_CHECKLISTS;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return DEFAULT_CHECKLISTS;
+    return parsed as ChecklistItem[];
+  } catch {
+    return DEFAULT_CHECKLISTS;
+  }
+}
+
+export function saveChecklistsToStorage(items: ChecklistItem[]): void {
+  try {
+    localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadReducedMotion(): boolean {
+  try {
+    const saved = localStorage.getItem(REDUCED_MOTION_KEY);
+    if (saved === 'true') return true;
+    if (saved === 'false') return false;
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export function saveReducedMotion(enabled: boolean): void {
+  try {
+    localStorage.setItem(REDUCED_MOTION_KEY, String(enabled));
+  } catch {
+    // ignore storage errors
   }
 }

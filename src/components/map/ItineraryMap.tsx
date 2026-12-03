@@ -321,17 +321,17 @@ export function ItineraryMap({
   }, [focusedItemId]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
+    <div className="ehon-card flex h-full flex-col overflow-hidden bg-[#FFFCF6]">
       {/* 頂部 Google Maps 控制列 */}
-      <div className="border-b border-slate-100 bg-slate-50/90 px-4 py-3">
+      <div className="border-b-[3px] border-[#3E3A39] bg-[#FFFCF6] px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white shadow-2xs">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-[#3E3A39] bg-[#A8D3E6] text-[#3E3A39]">
               <Compass className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Google Maps 行程路線</h3>
-              <p className="text-[11px] text-slate-500">
+              <h3 className="text-sm font-bold text-[#3E3A39]">Google Maps 行程路線</h3>
+              <p className="text-[11px] text-[#3E3A39]/75">
                 {isAllDaysMode
                   ? `全覽 ${days.length} 天路線 · 共 ${allVisibleStops.length} 個地點`
                   : selectedDay
@@ -343,14 +343,14 @@ export function ItineraryMap({
 
           <div className="flex items-center gap-1.5">
             {/* 地圖 / 衛星切換 */}
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+            <div className="inline-flex rounded-full border-2 border-[#3E3A39] bg-[#FFFFFF] p-0.5">
               <button
                 type="button"
                 onClick={() => setLayerType('roadmap')}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition ${
                   layerType === 'roadmap'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-[#F6D27A] text-[#3E3A39]'
+                    : 'text-[#3E3A39]/70 hover:bg-[#F6D27A]/30'
                 }`}
               >
                 <Layers className="h-3 w-3" />
@@ -359,10 +359,10 @@ export function ItineraryMap({
               <button
                 type="button"
                 onClick={() => setLayerType('hybrid')}
-                className={`rounded-md px-2 py-1 text-[11px] font-bold transition ${
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition ${
                   layerType === 'hybrid'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-[#F6D27A] text-[#3E3A39]'
+                    : 'text-[#3E3A39]/70 hover:bg-[#F6D27A]/30'
                 }`}
               >
                 衛星
@@ -372,7 +372,7 @@ export function ItineraryMap({
             <button
               type="button"
               onClick={fitMapToVisible}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100"
+              className="ehon-btn inline-flex items-center gap-1 bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-bold text-[#3E3A39] hover:bg-[#A8D3E6]"
               title="縮放至顯示範圍內全部景點"
             >
               <RotateCcw className="h-3 w-3" />
@@ -387,10 +387,10 @@ export function ItineraryMap({
             <button
               type="button"
               onClick={() => onToggleAllDays(true)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+              className={`rounded-full border-2 border-[#3E3A39] px-2.5 py-0.5 text-[11px] font-bold transition ${
                 isAllDaysMode
-                  ? 'bg-slate-900 text-white shadow-2xs'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#F6D27A] text-[#3E3A39]'
+                  : 'bg-[#FFFFFF] text-[#3E3A39]/75 hover:bg-[#F6D27A]/40'
               }`}
             >
               全部天數
@@ -406,15 +406,15 @@ export function ItineraryMap({
                     onToggleAllDays(false);
                     onSelectDay(day.id);
                   }}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  className={`inline-flex items-center gap-1 rounded-full border-2 border-[#3E3A39] px-2.5 py-0.5 text-[11px] font-bold transition ${
                     active
-                      ? 'text-white shadow-2xs'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                      ? 'text-white'
+                      : 'bg-[#FFFFFF] text-[#3E3A39] hover:bg-[#A8D3E6]/40'
                   }`}
                   style={active ? { backgroundColor: dayColor } : undefined}
                 >
                   <span
-                    className="h-2 w-2 rounded-full"
+                    className="h-2 w-2 rounded-full border border-[#3E3A39]/40"
                     style={{ backgroundColor: active ? '#ffffff' : dayColor }}
                   />
                   D{day.dayNumber}
@@ -428,7 +428,7 @@ export function ItineraryMap({
               href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 border border-blue-200 transition hover:bg-blue-100"
+              className="ehon-btn inline-flex items-center gap-1 bg-[#B9DAA5] px-2.5 py-0.5 text-[11px] font-bold text-[#3E3A39] hover:bg-[#a6cf8e]"
             >
               <Navigation className="h-3 w-3" />
               Google Maps 導航
@@ -445,17 +445,17 @@ export function ItineraryMap({
                 <button
                   type="button"
                   onClick={() => onSelectItem?.(item.id)}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium transition ${
+                  className={`inline-flex items-center gap-1 rounded-full border-2 border-[#3E3A39] px-2 py-0.5 font-bold transition ${
                     focusedItemId === item.id
-                      ? 'border-blue-500 bg-blue-50 text-blue-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
+                      ? 'bg-[#F6D27A] text-[#3E3A39]'
+                      : 'bg-[#FFFFFF] text-[#3E3A39] hover:bg-[#A8D3E6]/50'
                   }`}
                 >
-                  <span className="font-bold text-blue-600">{orderNumber}.</span>
+                  <span>{orderNumber}.</span>
                   <span className="max-w-[96px] truncate">{item.title}</span>
                 </button>
                 {idx < singleDayMappedStops.length - 1 && (
-                  <span className="text-slate-400">→</span>
+                  <span className="font-bold text-[#3E3A39]/50">→</span>
                 )}
               </div>
             ))}
@@ -464,20 +464,20 @@ export function ItineraryMap({
       </div>
 
       {/* 地圖畫布 */}
-      <div className="relative min-h-[380px] flex-1 bg-slate-100">
+      <div className="relative min-h-[380px] flex-1 bg-[#A8D3E6]/30">
         <div ref={containerRef} className="h-full w-full min-h-[380px]" />
 
         {allVisibleStops.length === 0 && (
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-[400] flex items-center gap-2 rounded-xl border border-amber-200 bg-white/95 px-3 py-2 text-xs text-amber-800 shadow-md">
-            <MapPin className="h-4 w-4 shrink-0 text-amber-600" />
+          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-[400] flex items-center gap-2 rounded-2xl border-2 border-[#3E3A39] bg-[#FFFCF6] px-3 py-2 text-xs font-bold text-[#3E3A39]">
+            <MapPin className="h-4 w-4 shrink-0" />
             <span>目前篩選範圍尚無含經緯度座標的景點，新增或編輯景點即可標記路線。</span>
           </div>
         )}
 
         {/* 全部天數圖例 */}
         {isAllDaysMode && days.length > 0 && (
-          <div className="absolute right-3 bottom-3 left-3 z-[400] flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm backdrop-blur-xs">
-            <span className="mr-1 text-[10px] font-bold text-slate-500">各天路線：</span>
+          <div className="absolute right-3 bottom-3 left-3 z-[400] flex flex-wrap items-center gap-1.5 rounded-2xl border-2 border-[#3E3A39] bg-[#FFFCF6]/95 px-2.5 py-2">
+            <span className="mr-1 text-[10px] font-bold text-[#3E3A39]/75">各天路線：</span>
             {days.map((day) => {
               const color = getDayRouteColor(day.dayNumber);
               return (
@@ -488,7 +488,7 @@ export function ItineraryMap({
                     onToggleAllDays(false);
                     onSelectDay(day.id);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#3E3A39]/40 bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-bold text-[#3E3A39] transition hover:bg-[#F6D27A]"
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full"
@@ -502,8 +502,8 @@ export function ItineraryMap({
         )}
 
         {!isAllDaysMode && singleDayMappedStops.length >= 2 && (
-          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] inline-flex items-center gap-1.5 rounded-full bg-white/92 px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-sm backdrop-blur-xs">
-            <Navigation className="h-3 w-3 text-blue-600" />
+          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] inline-flex items-center gap-1.5 rounded-full border-2 border-[#3E3A39] bg-[#FFFCF6]/95 px-3 py-1 text-[11px] font-bold text-[#3E3A39]">
+            <Navigation className="h-3 w-3" />
             依序連接 {singleDayMappedStops.length} 站路線（實線：陸路｜虛線：郵輪／航班）
           </div>
         )}
