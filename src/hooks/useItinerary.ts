@@ -16,6 +16,11 @@ export function useItinerary() {
   const [trip, setTrip] = useState<TripPlan>(() => loadTripFromStorage());
   const [selectedDayId, setSelectedDayId] = useState<string>(() => trip.days[0]?.id || 'day-1');
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+  const [localMutationVersion, setLocalMutationVersion] = useState(0);
+
+  const bumpLocalVersion = useCallback(() => {
+    setLocalMutationVersion((v) => v + 1);
+  }, []);
 
   // 自動防抖寫入 LocalStorage
   useEffect(() => {
@@ -55,17 +60,22 @@ export function useItinerary() {
           updatedAt: new Date().toISOString(),
         };
       });
+      bumpLocalVersion();
     },
-    []
+    [bumpLocalVersion]
   );
 
-  const setDisplayCurrency = useCallback((currency: CurrencyCode) => {
-    setTrip((prev) => ({
-      ...prev,
-      displayCurrency: currency,
-      updatedAt: new Date().toISOString(),
-    }));
-  }, []);
+  const setDisplayCurrency = useCallback(
+    (currency: CurrencyCode) => {
+      setTrip((prev) => ({
+        ...prev,
+        displayCurrency: currency,
+        updatedAt: new Date().toISOString(),
+      }));
+      bumpLocalVersion();
+    },
+    [bumpLocalVersion]
+  );
 
   const addDay = useCallback(() => {
     const newDayId = generateId('day');
@@ -87,84 +97,105 @@ export function useItinerary() {
       };
     });
     setSelectedDayId(newDayId);
-  }, []);
+    bumpLocalVersion();
+  }, [bumpLocalVersion]);
 
-  const deleteDay = useCallback((dayId: string) => {
-    setTrip((prev) => {
-      if (prev.days.length <= 1) return prev;
-      const filtered = prev.days.filter((d) => d.id !== dayId);
-      const updatedDays = recalculateTripDates(prev.startDate, filtered);
-      return {
-        ...prev,
-        days: updatedDays,
-        updatedAt: new Date().toISOString(),
-      };
-    });
-  }, []);
-
-  const updateDay = useCallback((dayId: string, patch: Partial<Pick<DayPlan, 'title' | 'dayStartTime'>>) => {
-    setTrip((prev) => ({
-      ...prev,
-      days: prev.days.map((day) => {
-        if (day.id !== dayId) return day;
-        const merged = { ...day, ...patch };
-        return patch.dayStartTime !== undefined ? recalculateDayTimeline(merged) : merged;
-      }),
-      updatedAt: new Date().toISOString(),
-    }));
-  }, []);
-
-  const addItem = useCallback((dayId: string, input: ItineraryItemInput) => {
-    const newId = generateId('item');
-    setTrip((prev) => ({
-      ...prev,
-      days: prev.days.map((day) => {
-        if (day.id !== dayId) return day;
-        const newItem: ItineraryItem = {
-          ...input,
-          id: newId,
-          endTime: input.startTime,
+  const deleteDay = useCallback(
+    (dayId: string) => {
+      setTrip((prev) => {
+        if (prev.days.length <= 1) return prev;
+        const filtered = prev.days.filter((d) => d.id !== dayId);
+        const updatedDays = recalculateTripDates(prev.startDate, filtered);
+        return {
+          ...prev,
+          days: updatedDays,
+          updatedAt: new Date().toISOString(),
         };
-        return recalculateDayTimeline({
-          ...day,
-          items: [...day.items, newItem],
-        });
-      }),
-      updatedAt: new Date().toISOString(),
-    }));
-    setSelectedDayId(dayId);
-    setFocusedItemId(newId);
-  }, []);
+      });
+      bumpLocalVersion();
+    },
+    [bumpLocalVersion]
+  );
 
-  const updateItem = useCallback((dayId: string, itemId: string, input: ItineraryItemInput) => {
-    setTrip((prev) => ({
-      ...prev,
-      days: prev.days.map((day) => {
-        if (day.id !== dayId) return day;
-        const updatedItems = day.items.map((item) =>
-          item.id === itemId ? { ...input, id: item.id, endTime: input.startTime } : item
-        );
-        return recalculateDayTimeline({ ...day, items: updatedItems });
-      }),
-      updatedAt: new Date().toISOString(),
-    }));
-    setFocusedItemId(itemId);
-  }, []);
+  const updateDay = useCallback(
+    (dayId: string, patch: Partial<Pick<DayPlan, 'title' | 'dayStartTime'>>) => {
+      setTrip((prev) => ({
+        ...prev,
+        days: prev.days.map((day) => {
+          if (day.id !== dayId) return day;
+          const merged = { ...day, ...patch };
+          return patch.dayStartTime !== undefined ? recalculateDayTimeline(merged) : merged;
+        }),
+        updatedAt: new Date().toISOString(),
+      }));
+      bumpLocalVersion();
+    },
+    [bumpLocalVersion]
+  );
 
-  const deleteItem = useCallback((dayId: string, itemId: string) => {
-    setTrip((prev) => ({
-      ...prev,
-      days: prev.days.map((day) => {
-        if (day.id !== dayId) return day;
-        return recalculateDayTimeline({
-          ...day,
-          items: day.items.filter((item) => item.id !== itemId),
-        });
-      }),
-      updatedAt: new Date().toISOString(),
-    }));
-    setFocusedItemId((prev) => (prev === itemId ? null : prev));
-  }, []);
+  const addItem = useCallback(
+    (dayId: string, input: ItineraryItemInput) => {
+      const newId = generateId('item');
+      setTrip((prev) => ({
+        ...prev,
+        days: prev.days.map((day) => {
+          if (day.id !== dayId) return day;
+          const newItem: ItineraryItem = {
+            ...input,
+            id: newId,
+            endTime: input.startTime,
+          };
+          return recalculateDayTimeline({
+            ...day,
+            items: [...day.items, newItem],
+          });
+        }),
+        updatedAt: new Date().toISOString(),
+      }));
+      setSelectedDayId(dayId);
+      setFocusedItemId(newId);
+      bumpLocalVersion();
+    },
+    [bumpLocalVersion]
+  );
+
+  const updateItem = useCallback(
+    (dayId: string, itemId: string, input: ItineraryItemInput) => {
+      setTrip((prev) => ({
+        ...prev,
+        days: prev.days.map((day) => {
+          if (day.id !== dayId) return day;
+          const updatedItems = day.items.map((item) =>
+            item.id === itemId ? { ...input, id: item.id, endTime: input.startTime } : item
+          );
+          return recalculateDayTimeline({ ...day, items: updatedItems });
+        }),
+        updatedAt: new Date().toISOString(),
+      }));
+      setFocusedItemId(itemId);
+      bumpLocalVersion();
+    },
+    [bumpLocalVersion]
+  );
+
+  const deleteItem = useCallback(
+    (dayId: string, itemId: string) => {
+      setTrip((prev) => ({
+        ...prev,
+        days: prev.days.map((day) => {
+          if (day.id !== dayId) return day;
+          return recalculateDayTimeline({
+            ...day,
+            items: day.items.filter((item) => item.id !== itemId),
+          });
+        }),
+        updatedAt: new Date().toISOString(),
+      }));
+      setFocusedItemId((prev) => (prev === itemId ? null : prev));
+      bumpLocalVersion();
+    },
+    [bumpLocalVersion]
+  );
 
   /** 支援同日拖曳排序及跨天數拖曳，並對涉及的天數重新計算時間軸 */
   const moveItem = useCallback((activeId: string, overId: string) => {
@@ -232,12 +263,21 @@ export function useItinerary() {
     if (destDayToSelect) {
       setSelectedDayId(destDayToSelect);
     }
-  }, []);
+    bumpLocalVersion();
+  }, [bumpLocalVersion]);
 
-  const importTrip = useCallback((newTrip: TripPlan) => {
-    setTrip(newTrip);
-    setSelectedDayId(newTrip.days[0]?.id || 'day-1');
-    setFocusedItemId(null);
+  const importTrip = useCallback(
+    (newTrip: TripPlan) => {
+      setTrip(newTrip);
+      setSelectedDayId(newTrip.days[0]?.id || 'day-1');
+      setFocusedItemId(null);
+      bumpLocalVersion();
+    },
+    [bumpLocalVersion]
+  );
+
+  const replaceTripFromCloud = useCallback((remoteTrip: TripPlan) => {
+    setTrip(remoteTrip);
   }, []);
 
   const resetToSampleTrip = useCallback(() => {
@@ -245,17 +285,20 @@ export function useItinerary() {
     setTrip(sample);
     setSelectedDayId(sample.days[0]?.id || 'day-1');
     setFocusedItemId(null);
-  }, []);
+    bumpLocalVersion();
+  }, [bumpLocalVersion]);
 
   const resetToBlankTrip = useCallback(() => {
     const blank = createBlankTrip();
     setTrip(blank);
     setSelectedDayId(blank.days[0]?.id || 'day-1');
     setFocusedItemId(null);
-  }, []);
+    bumpLocalVersion();
+  }, [bumpLocalVersion]);
 
   return {
     trip,
+    localMutationVersion,
     selectedDayId,
     setSelectedDayId,
     focusedItemId,
@@ -270,6 +313,7 @@ export function useItinerary() {
     deleteItem,
     moveItem,
     importTrip,
+    replaceTripFromCloud,
     resetToSampleTrip,
     resetToBlankTrip,
   };

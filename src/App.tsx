@@ -19,6 +19,7 @@ import { ItineraryMap } from './components/map/ItineraryMap';
 import { ActivityFormModal } from './components/modals/ActivityFormModal';
 import { CurrencySettingsModal } from './components/modals/CurrencySettingsModal';
 import { PrintView } from './components/print/PrintView';
+import { CloudSyncSettingsCard } from './components/tools/CloudSyncSettingsCard';
 import { useItinerary } from './hooks/useItinerary';
 import type {
   ChecklistCategory,
@@ -26,6 +27,13 @@ import type {
   ItineraryItem,
   ItineraryItemInput,
 } from './types/itinerary';
+import {
+  getActiveFirebaseConfig,
+  pushCloudTrip,
+  subscribeCloudTrip,
+  type FirebaseSyncConfig,
+  type SyncStatus,
+} from './utils/firebaseSync';
 import {
   exportTripAsJson,
   loadChecklistsFromStorage,
@@ -38,6 +46,7 @@ import {
 export default function App() {
   const {
     trip,
+    localMutationVersion,
     selectedDayId,
     setSelectedDayId,
     focusedItemId,
@@ -51,6 +60,7 @@ export default function App() {
     deleteItem,
     moveItem,
     importTrip,
+    replaceTripFromCloud,
     resetToSampleTrip,
     resetToBlankTrip,
   } = useItinerary();
@@ -61,8 +71,70 @@ export default function App() {
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => loadReducedMotion());
   const [checklists, setChecklists] = useState<ChecklistItem[]>(() => loadChecklistsFromStorage());
+  const [localChecklistVersion, setLocalChecklistVersion] = useState(0);
+
+  const [firebaseConfig, setFirebaseConfig] = useState<FirebaseSyncConfig | null>(() =>
+    getActiveFirebaseConfig()
+  );
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(() =>
+    getActiveFirebaseConfig() ? 'connecting' : 'local'
+  );
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const latestStateRef = useRef({ trip, checklists });
+  latestStateRef.current = { trip, checklists };
+
+  // 訂閱 Firebase Firestore 即時同步
+  useEffect(() => {
+    if (!firebaseConfig) {
+      setSyncStatus('local');
+      setSyncError(null);
+      return;
+    }
+
+    setSyncError(null);
+    const unsubscribe = subscribeCloudTrip(firebaseConfig, {
+      getCurrentState: () => latestStateRef.current,
+      onRemoteData: (remoteTrip, remoteChecklists) => {
+        replaceTripFromCloud(remoteTrip);
+        setChecklists(remoteChecklists);
+      },
+      onStatusChange: (status, errMsg) => {
+        setSyncStatus(status);
+        if (errMsg) setSyncError(errMsg);
+      },
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [firebaseConfig, replaceTripFromCloud]);
+
+  // 本機使用者修改行程或清單時，防抖寫入 Firestore
+  useEffect(() => {
+    if (!firebaseConfig) return;
+    if (localMutationVersion === 0 && localChecklistVersion === 0) return;
+
+    setSyncStatus('syncing');
+    const timer = window.setTimeout(() => {
+      pushCloudTrip(
+        firebaseConfig,
+        latestStateRef.current.trip,
+        latestStateRef.current.checklists
+      )
+        .then(() => {
+          setSyncStatus('synced');
+          setSyncError(null);
+        })
+        .catch((err) => {
+          setSyncStatus('error');
+          setSyncError(err instanceof Error ? err.message : '雲端寫入失敗');
+        });
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [firebaseConfig, localMutationVersion, localChecklistVersion]);
 
   // 套用「減少動態效果」至 html 根屬性並寫入 LocalStorage
   useEffect(() => {
@@ -117,6 +189,7 @@ export default function App() {
     setChecklists((prev) =>
       prev.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item))
     );
+    setLocalChecklistVersion((v) => v + 1);
   };
 
   const handleAddChecklist = (category: ChecklistCategory, text: string) => {
@@ -129,10 +202,12 @@ export default function App() {
         checked: false,
       },
     ]);
+    setLocalChecklistVersion((v) => v + 1);
   };
 
   const handleDeleteChecklist = (id: string) => {
     setChecklists((prev) => prev.filter((item) => item.id !== id));
+    setLocalChecklistVersion((v) => v + 1);
   };
 
   const handleFocusDay = (dayId: string) => {
@@ -165,6 +240,7 @@ export default function App() {
         onTabChange={setActiveTab}
         trip={trip}
         onChangeCurrency={(currency) => updateTripMeta({ displayCurrency: currency })}
+        syncStatus={syncStatus}
       />
 
       <main className="mx-auto max-w-[1380px] px-3.5 py-5 sm:px-6">
@@ -282,9 +358,18 @@ export default function App() {
           />
         )}
 
-        {/* 分頁 6：工具與設定（旅程資訊、減少動態效果、JSON 備份、列印模式） */}
+        {/* 分頁 6：工具與設定（雲端同步、旅程資訊、減少動態效果、JSON 備份、列印模式） */}
         {activeTab === 'tools' && (
           <div className="mx-auto max-w-2xl space-y-5">
+            <CloudSyncSettingsCard
+              syncStatus={syncStatus}
+              syncError={syncError}
+              onConfigChanged={(nextConfig) => {
+                setFirebaseConfig(nextConfig);
+                showToast(nextConfig ? '已儲存 Firebase 設定並開始連線' : '已切換為本機模式');
+              }}
+            />
+
             {/* 旅程基本資訊 */}
             <section className="ehon-card bg-[#FFFCF6] p-5">
               <h2 className="text-base font-bold text-[#3E3A39]">旅程基本資訊</h2>

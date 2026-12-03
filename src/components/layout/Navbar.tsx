@@ -1,6 +1,9 @@
 import {
   CalendarDays,
   CheckSquare,
+  Cloud,
+  CloudOff,
+  Loader2,
   Map,
   SlidersHorizontal,
   Sun,
@@ -9,6 +12,7 @@ import {
 import { useEffect, useState } from 'react';
 import { CURRENCIES, CURRENCY_LIST } from '../../constants/currencies';
 import type { CurrencyCode, TripPlan } from '../../types/itinerary';
+import type { SyncStatus } from '../../utils/firebaseSync';
 
 export type AppTab = 'home' | 'itinerary' | 'map' | 'checklists' | 'budget' | 'tools';
 
@@ -17,6 +21,7 @@ interface NavbarProps {
   onTabChange: (tab: AppTab) => void;
   trip: TripPlan;
   onChangeCurrency: (currency: CurrencyCode) => void;
+  syncStatus: SyncStatus;
 }
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Sun }> = [
@@ -41,7 +46,13 @@ function getVietnamTimeText(): string {
   }
 }
 
-export function Navbar({ activeTab, onTabChange, trip, onChangeCurrency }: NavbarProps) {
+export function Navbar({
+  activeTab,
+  onTabChange,
+  trip,
+  onChangeCurrency,
+  syncStatus,
+}: NavbarProps) {
   const [vnTime, setVnTime] = useState<string>(() => getVietnamTimeText());
 
   useEffect(() => {
@@ -88,6 +99,42 @@ export function Navbar({ activeTab, onTabChange, trip, onChangeCurrency }: Navba
             <span className="hidden rounded-full border-2 border-[#3E3A39] bg-[#A8D3E6] px-2.5 py-0.5 text-[11px] font-bold text-[#3E3A39] sm:inline-block">
               {trip.name}
             </span>
+            <button
+              type="button"
+              onClick={() => onTabChange('tools')}
+              title="點擊設定或查看 Firebase 雲端同步狀態"
+              className={`inline-flex items-center gap-1 rounded-full border-2 border-[#3E3A39] px-2 py-0.5 text-[11px] font-bold text-[#3E3A39] transition ${
+                syncStatus === 'synced'
+                  ? 'bg-[#B9DAA5]'
+                  : syncStatus === 'syncing' || syncStatus === 'connecting'
+                  ? 'bg-[#F6D27A]'
+                  : syncStatus === 'error'
+                  ? 'bg-[#F2A497]'
+                  : 'bg-[#FFFFFF]'
+              }`}
+            >
+              {syncStatus === 'synced' ? (
+                <>
+                  <Cloud className="h-3 w-3" />
+                  <span>雲端同步中</span>
+                </>
+              ) : syncStatus === 'syncing' || syncStatus === 'connecting' ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>同步中</span>
+                </>
+              ) : syncStatus === 'error' ? (
+                <>
+                  <CloudOff className="h-3 w-3" />
+                  <span>同步異常</span>
+                </>
+              ) : (
+                <>
+                  <CloudOff className="h-3 w-3" />
+                  <span>本機模式</span>
+                </>
+              )}
+            </button>
           </div>
 
           <div className="flex items-center gap-2.5">
