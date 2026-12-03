@@ -66,7 +66,7 @@ export function PlaceThumbnail({
   );
 
   const boxClass =
-    'group/thumb relative block h-[84px] w-[108px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs transition hover:border-blue-400';
+    'group/thumb relative block min-h-[76px] w-[108px] shrink-0 self-stretch overflow-hidden rounded-xl border-2 border-[#3E3A39] bg-[#FFFCF6] transition hover:opacity-95';
 
   if (mapUrl) {
     return (

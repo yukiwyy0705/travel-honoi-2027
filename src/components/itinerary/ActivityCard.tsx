@@ -167,8 +167,8 @@ export function ActivityCard({
             )}
           </div>
 
-          {/* 標題、地址、備註 ＋ 實景地方相片縮圖 */}
-          <div className="mt-2 flex items-start justify-between gap-3">
+          {/* 標題、地址 ＋ 右側實景地方相片縮圖 */}
+          <div className="mt-2 flex items-stretch justify-between gap-3">
             <div className="min-w-0 flex-1">
               <h4 className="text-sm font-bold leading-snug text-[#3E3A39] sm:text-base">
                 {item.title}
@@ -186,12 +186,6 @@ export function ActivityCard({
                   <span className="truncate">{item.address}</span>
                 </div>
               )}
-
-              {item.notes && (
-                <p className="mt-2 rounded-2xl border-2 border-[#3E3A39]/25 bg-[#FFFCF6] px-2.5 py-1.5 text-xs leading-relaxed text-[#3E3A39]/85">
-                  {item.notes}
-                </p>
-              )}
             </div>
 
             <PlaceThumbnail
@@ -201,6 +195,13 @@ export function ActivityCard({
               mapUrl={item.mapUrl}
             />
           </div>
+
+          {/* 備註全寬左右對齊 */}
+          {item.notes && (
+            <p className="mt-2.5 w-full rounded-2xl border-2 border-[#3E3A39]/25 bg-[#FFFCF6] px-3 py-2 text-justify text-xs leading-relaxed text-[#3E3A39]/85">
+              {item.notes}
+            </p>
+          )}
 
           {/* 底部操作列 */}
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-[#3E3A39]/20 pt-2">
