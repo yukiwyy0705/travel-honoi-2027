@@ -17,13 +17,22 @@ export function getGoogleMapsApiKey(): string | undefined {
   return typeof key === 'string' && key.trim().length > 0 ? key.trim() : undefined;
 }
 
-/** 依座標或名稱建立 Google Maps 導航連結 */
+/** 依地點名稱或地址建立 Google Maps 搜尋連結（優先顯示地方名稱而非座標） */
 export function buildGoogleMapsUrl(coords?: Coordinates, query?: string): string {
-  if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng)) {
-    return `https://www.google.com/maps/search/?api=1&query=${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`;
+  const cleanQuery = query?.trim();
+  if (cleanQuery) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanQuery)}&hl=zh-TW`;
   }
-  const encoded = encodeURIComponent(query || 'Hanoi, Vietnam');
-  return `https://www.google.com/maps/search/?api=1&query=${encoded}`;
+  if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng)) {
+    return `https://www.google.com/maps/search/?api=1&query=${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}&hl=zh-TW`;
+  }
+  return 'https://www.google.com/maps/search/?api=1&query=Hanoi%2C+Vietnam&hl=zh-TW';
+}
+
+/** 判斷 Google Maps 連結是否僅為純經緯度座標 */
+export function isCoordinateOnlyMapUrl(url?: string): boolean {
+  if (!url) return false;
+  return /[?&]query=-?\d+(?:\.\d+)?(?:%2C|,)\s*-?\d+(?:\.\d+)?(?:&|$)/i.test(url);
 }
 
 /** 精選河內／下龍灣／朔山常見地標快速匹配清單（確保即時回應與離線可用） */
@@ -206,7 +215,11 @@ export async function searchLocations(
       item.address.toLowerCase().includes(trimmed)
   )
     .slice(0, 4)
-    .map((item) => ({ ...item, source: 'curated' as const }));
+    .map((item) => ({
+      ...item,
+      mapUrl: buildGoogleMapsUrl({ lat: item.lat, lng: item.lng }, `${item.name}, ${item.address}`),
+      source: 'curated' as const,
+    }));
 
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
@@ -234,7 +247,7 @@ export async function searchLocations(
           address: entry.display_name,
           lat: Number(lat.toFixed(6)),
           lng: Number(lng.toFixed(6)),
-          mapUrl: buildGoogleMapsUrl({ lat, lng }),
+          mapUrl: buildGoogleMapsUrl({ lat, lng }, entry.display_name || shortName),
           source: 'nominatim',
         };
       })

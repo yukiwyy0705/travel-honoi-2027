@@ -1,5 +1,6 @@
 import { DEFAULT_EXCHANGE_RATES_TO_USD } from '../constants/currencies';
 import type { DayPlan, ItineraryItem, TripPlan } from '../types/itinerary';
+import { buildGoogleMapsUrl } from '../utils/geocoding';
 import { recalculateDayTimeline, recalculateTripDates } from '../utils/timeline';
 
 function makeItem(partial: Omit<ItineraryItem, 'endTime'>): ItineraryItem {
@@ -7,6 +8,10 @@ function makeItem(partial: Omit<ItineraryItem, 'endTime'>): ItineraryItem {
     ...partial,
     endTime: partial.startTime,
   };
+}
+
+function placeUrl(placeName: string): string {
+  return buildGoogleMapsUrl(undefined, placeName);
 }
 
 export function createDefaultHanoiTrip(): TripPlan {
@@ -33,7 +38,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Phú Minh, Sóc Sơn, Hà Nội, Vietnam',
           coordinates: { lat: 21.2187, lng: 105.8042 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.2187,105.8042',
+          mapUrl: placeUrl('Noi Bai International Airport, Hanoi'),
           notes: '07:35 HKG 起飛 → 08:50 抵達 HAN。預估包含 3 人來回機票＋20kg 行李。',
         }),
         makeItem({
@@ -51,7 +56,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: '51 Xuân Diệu, Quảng An, Tây Hồ, Hà Nội',
           coordinates: { lat: 21.0665, lng: 105.8239 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0665,105.8239',
+          mapUrl: placeUrl('Fraser Suites Hanoi, 51 Xuân Diệu, Tây Hồ, Hà Nội'),
           notes: '西湖 2 晚住宿費用合計（2 房湖景套房，適合 2 女 1 男各自擁有獨立空間）。',
         }),
         makeItem({
@@ -67,7 +72,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '10 Phố Lý Quốc Sư, Hàng Trống, Hoàn Kiếm, Hà Nội',
           coordinates: { lat: 21.0307, lng: 105.8489 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0307,105.8489',
+          mapUrl: placeUrl('Phở 10 Lý Quốc Sư, 10 Lý Quốc Sư, Hoàn Kiếm, Hà Nội'),
           notes: '招牌生熟牛肉河粉配油炸鬼 (Quẩy)，清甜牛骨湯頭醒神一流。',
         }),
         makeItem({
@@ -83,7 +88,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '40 Nhà Chung, Hàng Trống, Hoàn Kiếm, Hà Nội',
           coordinates: { lat: 21.0288, lng: 105.8489 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0288,105.8489',
+          mapUrl: placeUrl('St. Joseph Cathedral, 40 Nhà Chung, Hoàn Kiếm, Hà Nội'),
           notes: '法式哥德風格建築拍照打卡，順道逛周邊文青小店。',
         }),
         makeItem({
@@ -99,7 +104,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '2nd Floor, 13 Đinh Tiên Hoàng, Hàng Bạc, Hoàn Kiếm, Hà Nội',
           coordinates: { lat: 21.0326, lng: 105.8524 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0326,105.8524',
+          mapUrl: placeUrl('Cafe Đinh, 13 Đinh Tiên Hoàng, Hoàn Kiếm, Hà Nội'),
           notes: '行上復古法式舊樓 2 樓陽台，望住還劍湖飲經典蛋咖啡 (Cà Phê Trứng)。',
         }),
         makeItem({
@@ -115,7 +120,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '3 P. Trần Phú, Hàng Bông, Hoàn Kiếm, Hà Nội',
           coordinates: { lat: 21.0298, lng: 105.8440 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0298,105.8440',
+          mapUrl: placeUrl('Hanoi Train Street, 3 Trần Phú, Hoàn Kiếm, Hà Nội'),
           notes: '建議提前向咖啡店確認下午火車經過班次時間。',
         }),
         makeItem({
@@ -131,7 +136,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '6B Đường Thành, Cửa Đông, Hoàn Kiếm, Hà Nội',
           coordinates: { lat: 21.0322, lng: 105.8458 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0322,105.8458',
+          mapUrl: placeUrl('Chả Cá Thăng Long, 6B Đường Thành, Hoàn Kiếm, Hà Nội'),
           notes: '河內必食名物！店員桌邊鐵鍋炒薑黃魚配茴香、米粉與花生碎。',
         }),
         makeItem({
@@ -149,7 +154,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Hàng Bông, Hoàn Kiếm, Hà Nội',
           coordinates: { lat: 21.0335, lng: 105.8495 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0335,105.8495',
+          mapUrl: placeUrl('Hàng Bông, Hoàn Kiếm, Hà Nội'),
           notes: '舒緩早機疲勞，按完乘 Grab 返西湖酒店休息。',
         }),
       ],
@@ -174,7 +179,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '25 Hàng Cá, Hàng Bồ, Hoàn Kiếm, Hà Nội',
           coordinates: { lat: 21.0369, lng: 105.8485 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0369,105.8485',
+          mapUrl: placeUrl('Bánh Mì 25, 25 Hàng Cá, Hoàn Kiếm, Hà Nội'),
           notes: '推介烤豬肉、肝醬與牛肉芝士法包。',
         }),
         makeItem({
@@ -190,7 +195,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '21 Nguyễn Hữu Huân, Lý Thái Tổ, Hoàn Kiếm, Hà Nội',
           coordinates: { lat: 21.0342, lng: 105.8543 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0342,105.8543',
+          mapUrl: placeUrl('Bún Chả Ta, 21 Nguyễn Hữu Huân, Hoàn Kiếm, Hà Nội'),
           notes: '炭烤五花肉及肉丸配酸甜魚露汁、炸蟹肉春卷。',
         }),
         makeItem({
@@ -208,7 +213,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '39 Nguyễn Hữu Huân, Lý Thái Tổ, Hoàn Kiếm, Hà Nội',
           coordinates: { lat: 21.0337, lng: 105.8542 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0337,105.8542',
+          mapUrl: placeUrl('Giảng Cafe, 39 Nguyễn Hữu Huân, Hoàn Kiếm, Hà Nội'),
           notes: '就在 Bún Chả Ta 同條街行 2 分鐘！必點熱／凍蛋咖啡。',
         }),
         makeItem({
@@ -226,7 +231,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: 'Đường Thanh Niên, Yên Phụ, Tây Hồ, Hà Nội',
           coordinates: { lat: 21.0478, lng: 105.8368 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0478,105.8368',
+          mapUrl: placeUrl('Tran Quoc Pagoda, Đường Thanh Niên, Tây Hồ, Hà Nội'),
           notes: '河內最古老佛寺，建於西湖小島上，湖景極開揚。',
         }),
         makeItem({
@@ -244,7 +249,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '156 Phố Từ Hoa, Quảng An, Tây Hồ, Hà Nội',
           coordinates: { lat: 21.0592, lng: 105.8306 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0592,105.8306',
+          mapUrl: placeUrl('Maison de Tet Decor, 156 Từ Hoa, Tây Hồ, Hà Nội'),
           notes: '法式復古洋房與湖景露台，適合下午茶吹風影相。',
         }),
         makeItem({
@@ -262,7 +267,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '20F Pan Pacific Hanoi, 1 Đường Thanh Niên, Ba Đình, Hà Nội',
           coordinates: { lat: 21.0496, lng: 105.8390 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0496,105.8390',
+          mapUrl: placeUrl('The Summit Bar, Pan Pacific Hanoi, 1 Đường Thanh Niên, Hà Nội'),
           notes: '360 度俯瞰西湖與竹帛湖日落夜景，飲杯 Signature Cocktail。',
         }),
         makeItem({
@@ -280,7 +285,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: '4B Yên Thế, Văn Miếu, Đống Đa, Hà Nội',
           coordinates: { lat: 21.0303, lng: 105.8375 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0303,105.8375',
+          mapUrl: placeUrl('Tầm Vị, 4B Yên Thế, Đống Đa, Hà Nội'),
           notes: '米芝蓮一星極高性價比！建議提早 2–4 星期預訂（亦可選文廟對面 Gia）。',
         }),
       ],
@@ -305,7 +310,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: '51 Xuân Diệu, Quảng An, Tây Hồ, Hà Nội',
           coordinates: { lat: 21.0665, lng: 105.8239 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.0665,105.8239',
+          mapUrl: placeUrl('Fraser Suites Hanoi, 51 Xuân Diệu, Tây Hồ, Hà Nội'),
           notes: '經高速公路直達下龍灣團洲碼頭（約 2.5 小時）。',
         }),
         makeItem({
@@ -321,7 +326,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Tuần Châu Marina, Hạ Long, Quảng Ninh, Vietnam',
           coordinates: { lat: 20.9197, lng: 106.9886 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=20.9197,106.9886',
+          mapUrl: placeUrl('Tuần Châu International Marina, Hạ Long, Quảng Ninh'),
           notes: '推薦 Stellar of the Seas 或 Ambassador Cruise，2 間海景露台房包全餐及接送。',
         }),
         makeItem({
@@ -337,7 +342,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Lan Ha Bay / Ha Long Bay, Quảng Ninh',
           coordinates: { lat: 20.8467, lng: 107.0914 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=20.8467,107.0914',
+          mapUrl: placeUrl('Lan Ha Bay, Ha Long, Vietnam'),
           notes: '自由選擇划獨木舟、游水，或留在泳池甲板吹海風影相。',
         }),
         makeItem({
@@ -353,7 +358,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Ha Long Bay Cruise Anchorage',
           coordinates: { lat: 20.8588, lng: 107.0819 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=20.8588,107.0819',
+          mapUrl: placeUrl('Ha Long Bay, Quảng Ninh, Vietnam'),
           notes: '預留少許酒水及船上小費，晚上可在船尾夜釣墨魚或露台睇星。',
         }),
       ],
@@ -378,7 +383,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Dark & Bright Cave, Lan Ha Bay',
           coordinates: { lat: 20.8495, lng: 107.0925 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=20.8495,107.0925',
+          mapUrl: placeUrl('Dark and Bright Cave, Lan Ha Bay, Vietnam'),
           notes: '在海景露台醒來，享受船上 Brunch 後準備離船。',
         }),
         makeItem({
@@ -396,7 +401,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Tuần Châu Port → Sóc Sơn, Hà Nội',
           coordinates: { lat: 20.9197, lng: 106.9886 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=20.9197,106.9886',
+          mapUrl: placeUrl('Tuần Châu International Marina, Hạ Long, Quảng Ninh'),
           notes: '預約專車直接由碼頭開往朔山，免除返河內市區轉車的折騰。',
         }),
         makeItem({
@@ -412,7 +417,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Minh Phú, Sóc Sơn, Hà Nội, Vietnam',
           coordinates: { lat: 21.2858, lng: 105.7865 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.2858,105.7865',
+          mapUrl: placeUrl('Minh Phú, Sóc Sơn, Hà Nội, Vietnam'),
           notes: '2 晚包棟費合計！Moon Villa / Scent Home 松林區 2 房私家泳池 Villa。',
         }),
         makeItem({
@@ -428,7 +433,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: 'Minh Phú Pine Forest Villa, Sóc Sơn, Hà Nội',
           coordinates: { lat: 21.2862, lng: 105.7870 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.2862,105.7870',
+          mapUrl: placeUrl('Moon Villa Sóc Sơn, Minh Phú, Sóc Sơn, Hà Nội'),
           notes: '請 Villa 管家代訂新鮮海鮮、烤肉串與啤酒，松林下聽歌飲酒超 Chill。',
         }),
       ],
@@ -455,7 +460,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: 'Minh Phú, Sóc Sơn, Hà Nội, Vietnam',
           coordinates: { lat: 21.2858, lng: 105.7865 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.2858,105.7865',
+          mapUrl: placeUrl('Minh Phú, Sóc Sơn, Hà Nội, Vietnam'),
           notes: '徹底享受 Villa 設施、睇書、游水或預約上門按摩服務。',
         }),
         makeItem({
@@ -473,7 +478,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: 'Hồ Đồng Đò, Minh Trí, Sóc Sơn, Hà Nội',
           coordinates: { lat: 21.3056, lng: 105.7689 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.3056,105.7689',
+          mapUrl: placeUrl('Hồ Đồng Đò, Minh Trí, Sóc Sơn, Hà Nội'),
           notes: '湖光山色極寧靜，喝杯越南冰咖啡影相看日落。',
         }),
         makeItem({
@@ -489,7 +494,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: 'Minh Phú, Sóc Sơn, Hà Nội, Vietnam',
           coordinates: { lat: 21.2858, lng: 105.7865 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.2858,105.7865',
+          mapUrl: placeUrl('Minh Phú, Sóc Sơn, Hà Nội, Vietnam'),
           notes: '3 月底山區夜晚微涼，食暖笠笠越式火鍋兼提早整理行李。',
         }),
       ],
@@ -516,7 +521,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'VND',
           address: 'Minh Phú, Sóc Sơn → Noi Bai Airport',
           coordinates: { lat: 21.2858, lng: 105.7865 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.2858,105.7865',
+          mapUrl: placeUrl('Minh Phú, Sóc Sơn, Hà Nội, Vietnam'),
           notes: '住朔山最大優勢：距離機場僅 25 分鐘，早機返完全唔使天未光出發！',
         }),
         makeItem({
@@ -532,7 +537,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Terminal 2, Noi Bai International Airport, Hà Nội',
           coordinates: { lat: 21.2187, lng: 105.8042 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.2187,105.8042',
+          mapUrl: placeUrl('Noi Bai International Airport, Hanoi'),
           notes: '辦理登機、買越南滴漏咖啡豆、帶皮腰果與手信（另含電子簽證及雜費預算）。',
         }),
         makeItem({
@@ -548,7 +553,7 @@ export function createDefaultHanoiTrip(): TripPlan {
           costCurrency: 'HKD',
           address: 'Noi Bai International Airport (HAN)',
           coordinates: { lat: 21.2187, lng: 105.8042 },
-          mapUrl: 'https://www.google.com/maps/search/?api=1&query=21.2187,105.8042',
+          mapUrl: placeUrl('Noi Bai International Airport, Hanoi'),
           notes: '12:40 平安返抵香港國際機場！',
         }),
       ],

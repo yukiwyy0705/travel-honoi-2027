@@ -38,26 +38,60 @@ export function getMappedStops(items: ItineraryItem[]): MappedStop[] {
     );
 }
 
-/** 建立整天多站點 Google Maps 路線導航連結 */
+/** 從景點項目萃取適合 Google Maps 顯示的地方名稱／地址（避免顯示冷冰冰的經緯度數字） */
+export function getGoogleMapsPlaceEndpoint(item: ItineraryItem): string {
+  // 若 mapUrl 已內含明確地點名稱 query（非純座標），優先沿用最精準的地名
+  if (item.mapUrl) {
+    try {
+      const parsed = new URL(item.mapUrl);
+      const q = parsed.searchParams.get('query')?.trim();
+      if (q && !/^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(q)) {
+        return q;
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  const cleanAddress = item.address?.trim();
+  if (cleanAddress && !cleanAddress.includes('→')) {
+    return `${item.title.trim()}, ${cleanAddress}`;
+  }
+
+  if (item.title.trim()) {
+    return item.title.trim();
+  }
+
+  if (
+    item.coordinates &&
+    Number.isFinite(item.coordinates.lat) &&
+    Number.isFinite(item.coordinates.lng)
+  ) {
+    return `${item.coordinates.lat.toFixed(6)},${item.coordinates.lng.toFixed(6)}`;
+  }
+
+  return '';
+}
+
+/** 建立整天多站點 Google Maps 路線導航連結（顯示地方名稱而非純座標） */
 export function buildGoogleMapsDirectionsUrl(items: ItineraryItem[]): string {
   const mapped = getMappedStops(items);
   if (mapped.length === 0) {
     return 'https://www.google.com/maps/@21.0285,105.8542,12z?hl=zh-TW';
   }
   if (mapped.length === 1) {
-    const { lat, lng } = mapped[0].item.coordinates;
-    return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}&hl=zh-TW`;
+    const place = getGoogleMapsPlaceEndpoint(mapped[0].item);
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}&hl=zh-TW`;
   }
 
-  const first = mapped[0].item.coordinates;
-  const last = mapped[mapped.length - 1].item.coordinates;
-  const origin = `${first.lat.toFixed(6)},${first.lng.toFixed(6)}`;
-  const destination = `${last.lat.toFixed(6)},${last.lng.toFixed(6)}`;
+  const origin = getGoogleMapsPlaceEndpoint(mapped[0].item);
+  const destination = getGoogleMapsPlaceEndpoint(mapped[mapped.length - 1].item);
 
   const middle = mapped
     .slice(1, -1)
     .slice(0, 9)
-    .map((m) => `${m.item.coordinates.lat.toFixed(6)},${m.item.coordinates.lng.toFixed(6)}`)
+    .map((m) => getGoogleMapsPlaceEndpoint(m.item))
+    .filter(Boolean)
     .join('|');
 
   const base = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
@@ -67,26 +101,15 @@ export function buildGoogleMapsDirectionsUrl(items: ItineraryItem[]): string {
   return `${base}${waypointsParam}&travelmode=driving&hl=zh-TW`;
 }
 
-/** 建立兩站之間的 Google Maps 點對點路線導航連結 */
+/** 建立兩站之間的 Google Maps 點對點路線導航連結（顯示地方名稱而非純座標） */
 export function buildPointToPointDirectionsUrl(
   from: ItineraryItem,
   to?: ItineraryItem
 ): string | null {
   if (!to) return null;
 
-  const formatEndpoint = (item: ItineraryItem): string => {
-    if (
-      item.coordinates &&
-      Number.isFinite(item.coordinates.lat) &&
-      Number.isFinite(item.coordinates.lng)
-    ) {
-      return `${item.coordinates.lat.toFixed(6)},${item.coordinates.lng.toFixed(6)}`;
-    }
-    return item.address?.trim() || item.title.trim();
-  };
-
-  const origin = formatEndpoint(from);
-  const destination = formatEndpoint(to);
+  const origin = getGoogleMapsPlaceEndpoint(from);
+  const destination = getGoogleMapsPlaceEndpoint(to);
   if (!origin || !destination) return null;
 
   const travelMode =

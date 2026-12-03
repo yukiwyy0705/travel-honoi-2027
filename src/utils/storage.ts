@@ -1,6 +1,7 @@
 import { DEFAULT_EXCHANGE_RATES_TO_USD } from '../constants/currencies';
 import { createDefaultHanoiTrip } from '../data/defaultHanoiTrip';
 import type { TripPlan } from '../types/itinerary';
+import { buildGoogleMapsUrl, isCoordinateOnlyMapUrl } from './geocoding';
 import { recalculateDayTimeline, recalculateTripDates } from './timeline';
 
 const STORAGE_KEY = 'travel_planner_hanoi_2027_v1';
@@ -52,30 +53,52 @@ export function loadTripFromStorage(): TripPlan {
     const normalized = normalizeTripPlan(parsed);
     if (!normalized) return createDefaultHanoiTrip();
 
-    // 若使用者先前已儲存預設河內行程（尚未含各段交通費欄位），自動補齊預設交通費且保留其餘自訂內容
-    if (
+    const sample = createDefaultHanoiTrip();
+    const sampleItemMap = new Map(
+      sample.days.flatMap((d) => d.items.map((item) => [item.id, item] as const))
+    );
+
+    const needsTransportBackfill =
       normalized.id === 'trip-hanoi-2027' &&
-      !normalized.days.some((d) => d.items.some((i) => i.transportCost !== undefined))
-    ) {
-      const sample = createDefaultHanoiTrip();
-      const sampleItemMap = new Map(
-        sample.days.flatMap((d) => d.items.map((item) => [item.id, item] as const))
-      );
+      !normalized.days.some((d) => d.items.some((i) => i.transportCost !== undefined));
+    const needsMapUrlUpgrade = normalized.days.some((d) =>
+      d.items.some((i) => isCoordinateOnlyMapUrl(i.mapUrl))
+    );
+
+    if (needsTransportBackfill || needsMapUrlUpgrade) {
       return {
         ...normalized,
         days: normalized.days.map((day) => ({
           ...day,
           items: day.items.map((item) => {
             const ref = sampleItemMap.get(item.id);
-            if (!ref || ref.transportCost === undefined) return item;
-            const movedFromActivityCost =
-              (item.id === 'd4-2' || item.id === 'd6-1') && item.cost === ref.transportCost;
-            return {
-              ...item,
-              cost: movedFromActivityCost ? 0 : item.cost,
-              transportCost: ref.transportCost,
-              transportCostCurrency: ref.transportCostCurrency,
-            };
+            let nextItem = item;
+
+            if (needsTransportBackfill && ref && ref.transportCost !== undefined) {
+              const movedFromActivityCost =
+                (item.id === 'd4-2' || item.id === 'd6-1') && item.cost === ref.transportCost;
+              nextItem = {
+                ...nextItem,
+                cost: movedFromActivityCost ? 0 : nextItem.cost,
+                transportCost: ref.transportCost,
+                transportCostCurrency: ref.transportCostCurrency,
+              };
+            }
+
+            if (isCoordinateOnlyMapUrl(nextItem.mapUrl)) {
+              const upgradedUrl =
+                ref?.mapUrl ||
+                buildGoogleMapsUrl(
+                  nextItem.coordinates,
+                  nextItem.address ? `${nextItem.title}, ${nextItem.address}` : nextItem.title
+                );
+              nextItem = {
+                ...nextItem,
+                mapUrl: upgradedUrl,
+              };
+            }
+
+            return nextItem;
           }),
         })),
       };

@@ -173,9 +173,10 @@ export function ActivityFormModal({
       coordinates = { lat, lng };
     }
 
-    const finalMapUrl =
-      mapUrl.trim() ||
-      (coordinates ? buildGoogleMapsUrl(coordinates) : buildGoogleMapsUrl(undefined, title.trim()));
+    const placeQuery = address.trim()
+      ? `${title.trim()}, ${address.trim()}`
+      : title.trim();
+    const finalMapUrl = mapUrl.trim() || buildGoogleMapsUrl(coordinates, placeQuery);
 
     onSave({
       title: title.trim(),
