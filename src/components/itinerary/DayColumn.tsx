@@ -59,67 +59,70 @@ export function DayColumn({
       onClick={onSelectDay}
       className="ehon-card animate-day-bounce bg-[#FFFCF6] p-4 sm:p-5"
     >
-      {/* 單日標題列 */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-dashed border-[#3E3A39]/25 pb-3.5">
-        <div className="min-w-0 flex-1">
+      {/* 單日標題列（手機與桌面皆自動換行不擠壓） */}
+      <div className="space-y-2.5 border-b-2 border-dashed border-[#3E3A39]/25 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex items-center rounded-full border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold text-[#3E3A39] ${badgeBg}`}
+              className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold text-[#3E3A39] ${badgeBg}`}
             >
               Day {day.dayNumber}
             </span>
-            <span className="text-xs font-bold text-[#3E3A39]/75">
+            <span className="shrink-0 whitespace-nowrap text-xs font-bold text-[#3E3A39]/75">
               {formatDisplayDate(day.date)}
             </span>
             {isSelectedForMap && (
-              <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#3E3A39] bg-[#B9DAA5] px-2.5 py-0.5 text-[11px] font-bold text-[#3E3A39]">
-                <Map className="h-3 w-3" />
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-[#3E3A39] bg-[#B9DAA5] px-2.5 py-0.5 text-[11px] font-bold text-[#3E3A39]">
+                <Map className="h-3 w-3 shrink-0" />
                 地圖顯示中
               </span>
             )}
           </div>
 
-          <input
-            type="text"
-            value={day.title}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelectDay();
-            }}
-            onChange={(e) => onUpdateDay({ title: e.target.value })}
-            aria-label={`Day ${day.dayNumber} 主題`}
-            className="mt-2 w-full rounded-xl border-2 border-transparent bg-transparent px-1.5 py-0.5 text-base font-bold text-[#3E3A39] hover:border-[#3E3A39]/30 focus:border-[#3E3A39] focus:bg-[#FFFFFF] focus:outline-none"
-          />
-        </div>
+          {/* 出發時間、當日花費小計與刪除 */}
+          <div
+            className="flex flex-wrap items-center gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <label className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-[#3E3A39] bg-[#FFFFFF] px-2.5 py-1 text-xs font-bold text-[#3E3A39]">
+              <Clock className="h-3.5 w-3.5 shrink-0" />
+              <span>出發</span>
+              <input
+                type="time"
+                value={day.dayStartTime}
+                onChange={(e) => onUpdateDay({ dayStartTime: e.target.value })}
+                className="bg-transparent font-bold text-[#3E3A39] focus:outline-none"
+              />
+            </label>
 
-        {/* 出發時間、當日花費小計與刪除 */}
-        <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
-          <label className="inline-flex items-center gap-1 rounded-full border-2 border-[#3E3A39] bg-[#FFFFFF] px-2.5 py-1 text-xs font-bold text-[#3E3A39]">
-            <Clock className="h-3.5 w-3.5" />
-            <span>出發</span>
-            <input
-              type="time"
-              value={day.dayStartTime}
-              onChange={(e) => onUpdateDay({ dayStartTime: e.target.value })}
-              className="bg-transparent font-bold text-[#3E3A39] focus:outline-none"
-            />
-          </label>
+            <div className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#3E3A39] bg-[#F6D27A] px-3 py-1 text-xs font-bold text-[#3E3A39]">
+              當日 {formatCurrency(dayTotal, displayCurrency)}
+            </div>
 
-          <div className="rounded-full border-2 border-[#3E3A39] bg-[#F6D27A] px-3 py-1 text-xs font-bold text-[#3E3A39]">
-            當日 {formatCurrency(dayTotal, displayCurrency)}
+            {canDeleteDay && (
+              <button
+                type="button"
+                onClick={onDeleteDay}
+                title={`刪除 Day ${day.dayNumber}`}
+                className="shrink-0 rounded-full border-2 border-[#3E3A39] bg-[#FFFFFF] p-1.5 text-[#3E3A39] transition hover:bg-[#F2A497]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
-
-          {canDeleteDay && (
-            <button
-              type="button"
-              onClick={onDeleteDay}
-              title={`刪除 Day ${day.dayNumber}`}
-              className="rounded-full border-2 border-[#3E3A39] bg-[#FFFFFF] p-1.5 text-[#3E3A39] transition hover:bg-[#F2A497]"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          )}
         </div>
+
+        <input
+          type="text"
+          value={day.title}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectDay();
+          }}
+          onChange={(e) => onUpdateDay({ title: e.target.value })}
+          aria-label={`Day ${day.dayNumber} 主題`}
+          className="w-full rounded-xl border-2 border-transparent bg-transparent px-1.5 py-0.5 text-base font-bold text-[#3E3A39] hover:border-[#3E3A39]/30 focus:border-[#3E3A39] focus:bg-[#FFFFFF] focus:outline-none"
+        />
       </div>
 
       {/* 可放置時間軸景點清單 */}
