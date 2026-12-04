@@ -274,6 +274,9 @@ export function ActivityCard({
               {isLast ? '回程 ' : ''}
               {transportMeta.label}
             </span>
+            {item.travelDistanceKm !== undefined && item.travelDistanceKm > 0 && (
+              <span className="font-bold text-[#3E3A39]/75">{item.travelDistanceKm} km</span>
+            )}
             {item.travelMinutes > 0 && (
               <span className="font-bold text-[#3E3A39]/80">約 {item.travelMinutes} 分鐘</span>
             )}

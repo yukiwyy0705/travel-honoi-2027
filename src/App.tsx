@@ -226,8 +226,23 @@ export default function App() {
     }
   };
 
-  const activeModalDayNumber =
-    trip.days.find((d) => d.id === activityModalState.dayId)?.dayNumber || 1;
+  const activeModalDay = trip.days.find((d) => d.id === activityModalState.dayId);
+  const activeModalDayNumber = activeModalDay?.dayNumber || 1;
+  const activeModalNextItem = (() => {
+    if (!activeModalDay || !activityModalState.editingItem) return undefined;
+    const idx = activeModalDay.items.findIndex(
+      (i) => i.id === activityModalState.editingItem!.id
+    );
+    if (idx === -1) return undefined;
+    return (
+      activeModalDay.items[idx + 1] ||
+      (idx === activeModalDay.items.length - 1
+        ? activeModalDay.items.find(
+            (c) => c.category === 'stay' && c.id !== activityModalState.editingItem!.id
+          )
+        : undefined)
+    );
+  })();
 
   if (isPrintMode) {
     return <PrintView trip={trip} onExitPrintMode={() => setIsPrintMode(false)} />;
@@ -530,6 +545,7 @@ export default function App() {
         isOpen={activityModalState.isOpen}
         dayNumber={activeModalDayNumber}
         initialItem={activityModalState.editingItem}
+        nextItem={activeModalNextItem}
         defaultCurrency={trip.displayCurrency}
         onClose={() =>
           setActivityModalState((prev) => ({ ...prev, isOpen: false, editingItem: null }))

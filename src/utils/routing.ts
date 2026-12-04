@@ -1,4 +1,5 @@
 import type { Coordinates, ItineraryItem } from '../types/itinerary';
+import { getGoogleMapsApiKey } from './geocoding';
 
 export const DAY_ROUTE_COLORS = [
   '#2563eb', // Day 1: Royal Blue
@@ -231,4 +232,128 @@ export async function fetchDayRouteSegments(
 
   const results = await Promise.all(tasks);
   return results.filter((seg): seg is RouteSegment => seg !== null);
+}
+
+export interface GrabFareEstimate {
+  distanceKm: number;
+  durationMinutes: number;
+  fareVnd: number;
+  source: 'google' | 'osrm' | 'haversine';
+}
+
+/** 依河內 GrabCar 4 人座參考費率計算預估車資（VND，四捨五入至千位） */
+export function calculateHanoiGrabCarFareVnd(
+  distanceKm: number,
+  durationMinutes: number
+): number {
+  const baseFare = 29000; // 起步價（含前 2 公里）
+  const extraKm = Math.max(0, distanceKm - 2);
+  const raw = baseFare + extraKm * 11500 + Math.max(0, durationMinutes) * 450;
+  return Math.max(baseFare, Math.round(raw / 1000) * 1000);
+}
+
+function haversineDistanceKm(a: Coordinates, b: Coordinates): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h =
+    sinLat * sinLat + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * 計算兩點實際行車距離與時間，並自動估算 GrabCar 預計車資：
+ * 1. 若有設定 VITE_GOOGLE_MAPS_API_KEY，優先呼叫 Google Maps Routes API。
+ * 2. 否則透過 OSRM 實際道路路徑計算（失敗時以直線 × 1.35 道路係數估算）。
+ */
+export async function estimateGrabRouteAndFare(
+  from: Coordinates,
+  to: Coordinates,
+  parentSignal?: AbortSignal
+): Promise<GrabFareEstimate> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 5000);
+  const onParentAbort = () => controller.abort();
+  parentSignal?.addEventListener('abort', onParentAbort);
+
+  const googleKey = getGoogleMapsApiKey();
+  if (googleKey) {
+    try {
+      const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': googleKey,
+          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration',
+        },
+        body: JSON.stringify({
+          origin: { location: { latLng: { latitude: from.lat, longitude: from.lng } } },
+          destination: { location: { latLng: { latitude: to.lat, longitude: to.lng } } },
+          travelMode: 'DRIVE',
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          routes?: Array<{ distanceMeters?: number; duration?: string }>;
+        };
+        const route = data.routes?.[0];
+        if (route?.distanceMeters) {
+          const distanceKm = Number((route.distanceMeters / 1000).toFixed(1));
+          const secMatch = /^(\d+)s$/.exec(route.duration || '');
+          const durationMinutes = secMatch
+            ? Math.max(5, Math.round(Number(secMatch[1]) / 60))
+            : Math.max(5, Math.round((distanceKm / 25) * 60));
+          window.clearTimeout(timeoutId);
+          parentSignal?.removeEventListener('abort', onParentAbort);
+          return {
+            distanceKm,
+            durationMinutes,
+            fareVnd: calculateHanoiGrabCarFareVnd(distanceKm, durationMinutes),
+            source: 'google',
+          };
+        }
+      }
+    } catch {
+      // 靜默降級至 OSRM
+    }
+  }
+
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=false`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (res.ok) {
+      const data = (await res.json()) as {
+        routes?: Array<{ distance?: number; duration?: number }>;
+      };
+      const route = data.routes?.[0];
+      if (route && typeof route.distance === 'number' && typeof route.duration === 'number') {
+        const distanceKm = Number((route.distance / 1000).toFixed(1));
+        const durationMinutes = Math.max(5, Math.round(route.duration / 60));
+        return {
+          distanceKm,
+          durationMinutes,
+          fareVnd: calculateHanoiGrabCarFareVnd(distanceKm, durationMinutes),
+          source: 'osrm',
+        };
+      }
+    }
+  } catch {
+    // 靜默降級至 Haversine 估算
+  } finally {
+    window.clearTimeout(timeoutId);
+    parentSignal?.removeEventListener('abort', onParentAbort);
+  }
+
+  const roadKm = Number((haversineDistanceKm(from, to) * 1.35).toFixed(1));
+  const durationMinutes = Math.max(5, Math.round((roadKm / 24) * 60));
+  return {
+    distanceKm: roadKm,
+    durationMinutes,
+    fareVnd: calculateHanoiGrabCarFareVnd(roadKm, durationMinutes),
+    source: 'haversine',
+  };
 }

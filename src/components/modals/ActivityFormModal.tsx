@@ -1,5 +1,5 @@
-import { Loader2, Lock, MapPin, Search, Star, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Calculator, Loader2, Lock, MapPin, Search, Star, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   CATEGORY_LIST,
   CURRENCY_LIST,
@@ -17,11 +17,13 @@ import {
   searchLocations,
   type GeocodingSuggestion,
 } from '../../utils/geocoding';
+import { estimateGrabRouteAndFare, type GrabFareEstimate } from '../../utils/routing';
 
 interface ActivityFormModalProps {
   isOpen: boolean;
   dayNumber: number;
   initialItem?: ItineraryItem | null;
+  nextItem?: ItineraryItem;
   defaultCurrency: CurrencyCode;
   onClose: () => void;
   onSave: (input: ItineraryItemInput) => void;
@@ -31,6 +33,7 @@ export function ActivityFormModal({
   isOpen,
   dayNumber,
   initialItem,
+  nextItem,
   defaultCurrency,
   onClose,
   onSave,
@@ -43,8 +46,11 @@ export function ActivityFormModal({
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [transportMode, setTransportMode] = useState<TransportMode>('grab');
   const [travelMinutes, setTravelMinutes] = useState(15);
+  const [travelDistanceKm, setTravelDistanceKm] = useState<number | undefined>(undefined);
   const [transportCost, setTransportCost] = useState(0);
   const [transportCostCurrency, setTransportCostCurrency] = useState<CurrencyCode>('VND');
+  const [isEstimatingGrab, setIsEstimatingGrab] = useState(false);
+  const [grabEstimateInfo, setGrabEstimateInfo] = useState<GrabFareEstimate | null>(null);
   const [cost, setCost] = useState(0);
   const [costCurrency, setCostCurrency] = useState<CurrencyCode>(defaultCurrency);
   const [address, setAddress] = useState('');
@@ -77,8 +83,10 @@ export function ActivityFormModal({
       setDurationMinutes(initialItem.durationMinutes);
       setTransportMode(initialItem.transportMode);
       setTravelMinutes(initialItem.travelMinutes);
+      setTravelDistanceKm(initialItem.travelDistanceKm);
       setTransportCost(initialItem.transportCost || 0);
       setTransportCostCurrency(initialItem.transportCostCurrency || initialItem.costCurrency);
+      setGrabEstimateInfo(null);
       setCost(initialItem.cost);
       setCostCurrency(initialItem.costCurrency);
       setAddress(initialItem.address || '');
@@ -96,8 +104,10 @@ export function ActivityFormModal({
       setDurationMinutes(60);
       setTransportMode('grab');
       setTravelMinutes(15);
+      setTravelDistanceKm(undefined);
       setTransportCost(0);
       setTransportCostCurrency(defaultCurrency);
+      setGrabEstimateInfo(null);
       setCost(0);
       setCostCurrency(defaultCurrency);
       setAddress('');
@@ -134,6 +144,46 @@ export function ActivityFormModal({
       window.clearTimeout(timer);
     };
   }, [searchQuery]);
+
+  const runGrabCalculation = useCallback(
+    async (latVal: number, lngVal: number) => {
+      if (!nextItem?.coordinates) return;
+      setIsEstimatingGrab(true);
+      try {
+        const result = await estimateGrabRouteAndFare(
+          { lat: latVal, lng: lngVal },
+          nextItem.coordinates
+        );
+        setTravelDistanceKm(result.distanceKm);
+        setTravelMinutes(result.durationMinutes);
+        setTransportCost(result.fareVnd);
+        setTransportCostCurrency('VND');
+        setGrabEstimateInfo(result);
+      } finally {
+        setIsEstimatingGrab(false);
+      }
+    },
+    [nextItem]
+  );
+
+  const handleTransportModeChange = (nextMode: TransportMode) => {
+    setTransportMode(nextMode);
+    if (nextMode !== 'grab') {
+      setGrabEstimateInfo(null);
+      return;
+    }
+    const lat = Number(latStr);
+    const lng = Number(lngStr);
+    if (
+      latStr.trim() !== '' &&
+      lngStr.trim() !== '' &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      nextItem?.coordinates
+    ) {
+      void runGrabCalculation(lat, lng);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -193,6 +243,8 @@ export function ActivityFormModal({
       durationMinutes: Math.max(0, Number(durationMinutes) || 0),
       transportMode,
       travelMinutes: transportMode === 'none' ? 0 : Math.max(0, Number(travelMinutes) || 0),
+      travelDistanceKm:
+        transportMode === 'none' || transportMode === 'walk' ? undefined : travelDistanceKm,
       transportCost:
         transportMode === 'none' || transportMode === 'walk'
           ? 0
@@ -442,7 +494,7 @@ export function ActivityFormModal({
                 </label>
                 <select
                   value={transportMode}
-                  onChange={(e) => setTransportMode(e.target.value as TransportMode)}
+                  onChange={(e) => handleTransportModeChange(e.target.value as TransportMode)}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
                 >
                   {TRANSPORT_MODE_LIST.map((tm) => (
@@ -501,6 +553,45 @@ export function ActivityFormModal({
                 </select>
               </div>
             </div>
+
+            {/* Grab 叫車自動距離與車資估算提示 */}
+            {transportMode === 'grab' && (
+              <div className="mt-3 rounded-xl border-2 border-[#3E3A39] bg-[#F6D27A]/40 p-2.5 text-xs text-[#3E3A39]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-bold">
+                    {isEstimatingGrab ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Calculator className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {isEstimatingGrab
+                        ? '正在依路線計算距離與 Grab 車資...'
+                        : grabEstimateInfo
+                        ? `已自動計算往「${nextItem?.title}」：約 ${grabEstimateInfo.distanceKm} km · ${grabEstimateInfo.durationMinutes} 分鐘 · 預估 ₫${grabEstimateInfo.fareVnd.toLocaleString('en-US')}`
+                        : nextItem?.coordinates
+                        ? `可自動計算往「${nextItem.title}」的距離與 Grab 車資`
+                        : '請先為起點與下一站設定座標，即可自動計算距離與車資'}
+                    </span>
+                  </div>
+
+                  {nextItem?.coordinates &&
+                    latStr.trim() !== '' &&
+                    lngStr.trim() !== '' &&
+                    Number.isFinite(Number(latStr)) &&
+                    Number.isFinite(Number(lngStr)) && (
+                      <button
+                        type="button"
+                        disabled={isEstimatingGrab}
+                        onClick={() => runGrabCalculation(Number(latStr), Number(lngStr))}
+                        className="rounded-full border-2 border-[#3E3A39] bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-bold text-[#3E3A39] hover:bg-[#A8D3E6] disabled:opacity-50"
+                      >
+                        計算距離與車資
+                      </button>
+                    )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 預估花費與幣別 */}
